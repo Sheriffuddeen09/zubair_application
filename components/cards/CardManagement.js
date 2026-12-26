@@ -42,12 +42,112 @@ const money = (amount) => {
 };
 
 
+const formatINR = (amount) => {
+    return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+};
+
+function DailySpendLimit({
+    dailyLimit = 100000,
+    spentToday = 35000,
+}) {
+    const limit = Math.max(Number(dailyLimit) || 0, 0);
+
+    const spent = Math.min(
+        Math.max(Number(spentToday) || 0, 0),
+        limit
+    );
+
+    const available = Math.max(limit - spent, 0);
+
+    const progress = limit > 0
+        ? Math.min((spent / limit) * 100, 100)
+        : 0;
+
+    return (
+        <View
+            style={{
+                backgroundColor: "#FFFFFF",
+                borderWidth: 1.5,
+                borderColor: "#E2E8F0",
+                borderRadius: 23,
+                paddingHorizontal: 21,
+                paddingVertical: 21,
+                marginTop: 10,
+            }}
+        >
+            <View
+                style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: 14,
+                }}
+            >
+                <Text style={{
+                    color: "#263445",
+                    fontSize: 14,
+                    fontWeight: "700",
+                    flex: 1,
+                }}>
+                    Daily Spend Limit (POS & Online)
+                </Text>
+
+                <Text style={{
+                    color: "#003766",
+                    fontSize: 17,
+                    fontWeight: "900",
+                    marginLeft: 8,
+                }}>
+                    {formatINR(limit)}
+                </Text>
+            </View>
+
+            <View style={{
+                height: 11,
+                width: "100%",
+                backgroundColor: "#E2E8F0",
+                borderRadius: 20,
+                overflow: "hidden",
+                marginBottom: 14,
+            }}>
+                <View style={{
+                    width: `${progress}%`,
+                    height: "100%",
+                    backgroundColor: "#003766",
+                    borderRadius: 20,
+                }} />
+            </View>
+
+            <View style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+            }}>
+                <Text style={{
+                    color: "#8490A0",
+                    fontSize: 12,
+                    fontWeight: "600",
+                }}>
+                    Spent today: {formatINR(spent)}
+                </Text>
+
+                <Text style={{
+                    color: "#438653",
+                    fontSize: 12,
+                    fontWeight: "800",
+                }}>
+                    Available: {formatINR(available)}
+                </Text>
+            </View>
+        </View>
+    );
+}
 export default function CardManagement({
     selectedCard,
     transactions = [],
     onAddMoney,
     onFreeze,
-    setShowCardConsole 
+    setShowCardConsole, settings, setSettings 
 }) {
     const { showProcessing, hideProcessing } = useProcessing();
 
@@ -55,14 +155,7 @@ export default function CardManagement({
     const currency = selectedCard?.currency || "INR";
 
 
-    const [settings, setSettings] = useState({
-        online_ecommerce: true,
-        contactless_nfc: true,
-        international_transactions: false,
-        daily_pos_online_limit: 100000,
-        daily_atm_limit: 50000,
-        spent_today: null,
-    });
+   
 
     const [loading, setLoading] = useState(true);
     const [savingSetting, setSavingSetting] = useState("");
@@ -80,8 +173,6 @@ export default function CardManagement({
     const isFrozen =
     String(selectedCard?.status || "active").toLowerCase() === "frozen";
 
-
-    
 
     useEffect(() => {
     if (!googlePayMessage) return;
@@ -316,7 +407,7 @@ const updateSetting = async (key, value) => {
     }, [transactions]);
 
     // ---------------------------------------------
-    // QUICK ACTION TILE Add Quick
+    // QUICK ACTION TILE Add Quick Daily
     // ---------------------------------------------
 
     const ActionTile = ({
@@ -494,51 +585,11 @@ const SettingRow = ({
             </View>
 
             {/* DAILY SPENDING Change LIMIT */}
-
-            <View className="bg-white border border-[#E1E7EF] rounded-[25px] p-5 mt-6">
-
-                <View className="flex-row justify-between items-center">
-                    <Text className="text-[#394657] text-[12px] font-semibold flex-1">
-                        Daily Spend Limit (POS & Online)
-                    </Text>
-
-                    <Text className="text-[#063B70] text-[14px] font-extrabold ml-2">
-                        {money(dailyLimit, currency)}
-                    </Text>
-                </View>
-
-                <View className="h-[11px] bg-[#E5EAF1] rounded-full mt-5 overflow-hidden">
-                    <View
-                        className="h-full rounded-full"
-                        style={{
-                            width: `${progress}%`,
-                            backgroundColor: BLUE,
-                        }}
-                    />
-                </View>
-
-                <View className="flex-row justify-between mt-3">
-                    <Text className="text-black text-[12px]">
-                        {spentToday == null
-                            ? "Spent today: unavailable"
-                            : `Spent today: ${money(spentToday, currency)}`}
-                    </Text>
-
-                    <Text className="text-[#43834D] text-[12px] font-bold">
-                        {available == null
-                            ? "Available: unavailable"
-                            : `Available: ${money(available, currency)}`}
-                    </Text>
-                </View>
-
-                {loading && (
-                    <ActivityIndicator
-                        color={BLUE}
-                        style={{ marginTop: 10 }}
-                    />
-                )}
-            </View>
-
+            <DailySpendLimit
+                    dailyLimit={settings.daily_pos_online_limit}
+                    spentToday={settings.spent_today}
+                />
+            
             {/* SECURITY & CHANNEL PREFERENCES */}
 
             <View className="mt-8">

@@ -24,13 +24,9 @@ import {
 import api from "../../app/Api/axios";
 
 
-// =============================================
-// NIGERIAN MOBILE NETWORKS
-// =============================================
-
 const OPERATORS = [
     {
-        id: "Jio",
+        id: "jio",
         name: "Jio Prepaid",
     },
     {
@@ -40,128 +36,93 @@ const OPERATORS = [
     {
         id: "vi",
         name: "Vi (Vodafone)",
-    } 
+    },
 ];
 
-
-// =============================================
-// RECHARGE PLANS - NGN
-// =============================================
-
 const RECHARGE_PLANS = {
-    mtn: [
+    jio: [
         {
-            id: "sms",
+            id: "jio299",
             amount: 299,
             validity: "28 Days",
-            description: "1.5GB/day . Unlimited Cals + 100 SMS/day",
+            description: "1.5GB/day • Unlimited Calls + 100 SMS/day",
         },
         {
-            id: "disney",
+            id: "jio666",
             amount: 666,
             validity: "84 Days",
-            description: "1.5GB/day . Unlimited Cals + Disney + Hotstar",
+            description: "1.5GB/day • Unlimited Calls + 100 SMS/day",
         },
         {
-            id: "ott",
+            id: "jio899",
             amount: 899,
             validity: "84 Days",
-            description: "2.0GB/day . Unlimited 5G + All OTT Apps",
+            description: "2GB/day • Unlimited 5G + OTT Benefits",
         },
         {
-            id: "prime",
+            id: "jio2999",
             amount: 2999,
             validity: "365 Days",
-            description: "2.5GB/day . Annual Plan + Prime Video Mobile",
+            description: "2.5GB/day • Annual Plan",
         },
     ],
 
     airtel: [
         {
-            id: "airtel100",
-            amount: 100,
-            validity: "Airtime",
-            description: "Airtel Nigeria airtime recharge",
+            id: "airtel299",
+            amount: 299,
+            validity: "28 Days",
+            description: "1.5GB/day • Unlimited Calls + 100 SMS/day",
         },
         {
-            id: "airtel200",
-            amount: 200,
-            validity: "Airtime",
-            description: "Airtel Nigeria airtime recharge",
+            id: "airtel666",
+            amount: 666,
+            validity: "84 Days",
+            description: "1.5GB/day • Unlimited Calls",
         },
         {
-            id: "airtel500",
-            amount: 500,
-            validity: "Airtime",
-            description: "Airtel Nigeria airtime recharge",
+            id: "airtel899",
+            amount: 899,
+            validity: "84 Days",
+            description: "2GB/day • Unlimited 5G + OTT Benefits",
         },
         {
-            id: "airtel1000",
-            amount: 1000,
-            validity: "Airtime",
-            description: "Airtel Nigeria airtime recharge",
-        },
-    ],
-
-    glo: [
-        {
-            id: "glo100",
-            amount: 100,
-            validity: "Airtime",
-            description: "Glo Nigeria airtime recharge",
-        },
-        {
-            id: "glo200",
-            amount: 200,
-            validity: "Airtime",
-            description: "Glo Nigeria airtime recharge",
-        },
-        {
-            id: "glo500",
-            amount: 500,
-            validity: "Airtime",
-            description: "Glo Nigeria airtime recharge",
-        },
-        {
-            id: "glo1000",
-            amount: 1000,
-            validity: "Airtime",
-            description: "Glo Nigeria airtime recharge",
+            id: "airtel2999",
+            amount: 2999,
+            validity: "365 Days",
+            description: "2.5GB/day • Annual Plan",
         },
     ],
 
-    "9mobile": [
+    vi: [
         {
-            id: "9mobile100",
-            amount: 100,
-            validity: "Airtime",
-            description: "9mobile airtime recharge",
+            id: "vi299",
+            amount: 299,
+            validity: "28 Days",
+            description: "1.5GB/day • Unlimited Calls + SMS",
         },
         {
-            id: "9mobile200",
-            amount: 200,
-            validity: "Airtime",
-            description: "9mobile airtime recharge",
+            id: "vi666",
+            amount: 666,
+            validity: "84 Days",
+            description: "1.5GB/day • Unlimited Calls",
         },
         {
-            id: "9mobile500",
-            amount: 500,
-            validity: "Airtime",
-            description: "9mobile airtime recharge",
+            id: "vi899",
+            amount: 899,
+            validity: "84 Days",
+            description: "2GB/day • Data Benefits",
         },
         {
-            id: "9mobile1000",
-            amount: 1000,
-            validity: "Airtime",
-            description: "9mobile airtime recharge",
+            id: "vi2999",
+            amount: 2999,
+            validity: "365 Days",
+            description: "Annual Recharge Plan",
         },
     ],
 };
 
 
-// =============================================
-// FORMAT NAIRA
-// =============================================
 
 const formatAmount = (amount) => {
     return Number(amount || 0).toLocaleString("en-NG");
@@ -169,7 +130,7 @@ const formatAmount = (amount) => {
 
 
 // =============================================
-// FORMAT PHONE NUMBER
+// FORMAT PHONE NUMBER  Nigeria
 // =============================================
 
 const formatPhone = (value) => {
@@ -244,13 +205,11 @@ export default function MobileRechargeModal({
 }) {
 
     const [mobileNumber, setMobileNumber] =
-        useState("0803 123 4567");
+        useState("9876543210");
 
-    const [selectedOperator, setSelectedOperator] =
-        useState("mtn");
+    const [selectedOperator, setSelectedOperator] = useState("jio");
 
-    const [selectedPlan, setSelectedPlan] =
-        useState("mtn500");
+    const [selectedPlan, setSelectedPlan] = useState("airtel299");
 
     const [error, setError] = useState("");
 
@@ -262,55 +221,40 @@ export default function MobileRechargeModal({
 
 
     // =========================================
-    // RESET WHEN MODAL OPENS
+    // RESET WHEN MODAL OPENS INR
     // =========================================
 
     useEffect(() => {
-        if (visible) {
-            setMobileNumber("0803 123 4567");
-            setSelectedOperator("mtn");
-            setSelectedPlan("mtn500");
-            setError("");
-            setLoading(false);
-            setScreen("form");
-            setReceipt(null);
-        }
-    }, [visible]);
+    if (visible) {
+        setMobileNumber("0803 123 4567");
+        setSelectedOperator("jio");
+        setSelectedPlan("airtel299");
+        setError("");
+        setLoading(false);
+        setScreen("form");
+        setReceipt(null);
+    }
+}, [visible]);
 
 
     // =========================================
     // CURRENT PLANS
     // =========================================
+const currentPlans = RECHARGE_PLANS[selectedOperator] || [];
 
-    const currentPlans =
-        RECHARGE_PLANS[selectedOperator] || [];
+const activePlan =
+    currentPlans.find((plan) => plan.id === selectedPlan) ||
+    currentPlans[0] ||
+    null;
 
- 
-    const activePlan =
-        currentPlans.find(
-            (plan) => plan.id === selectedPlan
-        ) || currentPlans[0];
+const handleOperatorChange = (operatorId) => {
+    const plans = RECHARGE_PLANS[operatorId] || [];
 
+    setSelectedOperator(operatorId);
+    setSelectedPlan(plans[0]?.id || "");
+    setError("");
+};
 
-    // =========================================
-    // SELECT NETWORK
-    // =========================================
-
-    const handleOperatorChange = (operatorId) => {
-
-        setSelectedOperator(operatorId);
-
-        const plans = RECHARGE_PLANS[operatorId];
-
-        setSelectedPlan(plans[0].id);
-
-        setError("");
-    };
-
-
-    // =========================================
-    // PHONE NUMBER INPUT
-    // =========================================
 
     const handleMobileNumberChange = (value) => {
 
@@ -321,7 +265,7 @@ export default function MobileRechargeModal({
 
 
     // =========================================
-    // PROCESS RECHARGE
+    // PROCESS Recharge
     // =========================================
 
     const handleRecharge = async () => {
@@ -373,7 +317,7 @@ export default function MobileRechargeModal({
 
             setReceipt({
                 amount: data.amount,
-                currency: "NGN",
+                currency: "INR",
                 mobileNumber: data.mobile_number,
                 operatorName: data.operator_name,
                 reference: data.reference,
@@ -446,7 +390,7 @@ export default function MobileRechargeModal({
         <View
             className="bg-white w-full rounded-[32px] px-[33px] pt-[32px] pb-[32px]"
             style={{
-                maxHeight: "94%",
+                maxHeight: "74%",
             }}
         >
 
@@ -526,78 +470,56 @@ export default function MobileRechargeModal({
                 </View>
 
 
-                {/* NETWORK SELECTOR */}
 
-                <Text className="text-[#29394E] text-[14px] font-bold mb-[12px]">
-                    Select Network
-                </Text>
+            <View className="flex-row justify-between mb-[22px]">
 
-                <View className="flex-row justify-between mb-[22px]">
+                {OPERATORS.map((operator) => {
 
-                    {OPERATORS.map((operator) => {
+                    const active = selectedOperator === operator.id;
 
-                        const active =
-                            selectedOperator === operator.id;
-
-                        return (
-
-                            <TouchableOpacity
-                                key={operator.id}
-                                activeOpacity={0.8}
-                                onPress={() =>
-                                    handleOperatorChange(operator.id)
-                                }
-                                className={`h-[40px] rounded-[13px] border-[2px] items-center justify-center px-2 ${
-                                    active ? "bg-[#003767] border-[#003767]"
-                                        : "bg-[#FAFBFD] border-[#D0D8E1]"
+                    return (
+                        <TouchableOpacity
+                            key={operator.id}
+                            activeOpacity={0.8}
+                            onPress={() => handleOperatorChange(operator.id)}
+                            className={`flex-1 mx-[4px] text-[10px] px-1 py-2 rounded-lg border-[2px] items-center justify-center ${
+                                active
+                                    ? "bg-[#003767] border-[#003767]"
+                                    : "bg-[#FAFBFD] border-[#D0D8E1]"
+                            }`}
+                        >
+                            <Text
+                                numberOfLines={1}
+                                className={`text-[11px] font-bold ${
+                                    active ? "text-white" : "text-[#34445B]"
                                 }`}
-                                style={{
-                                    minWidth: "23%",
-                                }}
                             >
+                                {operator.name}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
 
-                                <Text
-                                    numberOfLines={1}
-                                    className={`text-[12px] font-bold ${
-                                        active
-                                            ? "text-white"
-                                            : "text-[#34445B]"
-                                    }`}
-                                >
-                                    {operator.name === "MTN Nigeria"
-                                        ? "MTN"
-                                        : operator.name === "Airtel Nigeria"
-                                            ? "Airtel"
-                                            : operator.name}
-                                </Text>
-
-                            </TouchableOpacity>
-
-                        );
-
-                    })}
-
-                </View>
+            </View>
 
 
-                {/* PLAN HEADING */}
-
-                <Text className="text-[#29394E] text-[14px] font-bold mb-[11px]">
-                    Select Recharge Amount
+            <View className="flex-row items-center justify-between mb-[12px]">
+                <Text className="text-[#29394E] text-[14px] font-bold">
+                    Select Plan
                 </Text>
 
+            </View>
 
-                {/* RECHARGE PLANS */}
+            {/* RECHARGE PLANS */}
 
-                <View className="mb-[22px]">
+            <View className="mb-[22px]">
 
-                    {currentPlans.map((plan) => {
+                {currentPlans.length > 0 ? (
 
-                        const active =
-                            selectedPlan === plan.id;
+                    currentPlans.map((plan) => {
+                        const active = selectedPlan === plan.id;
 
                         return (
-
                             <TouchableOpacity
                                 key={plan.id}
                                 activeOpacity={0.8}
@@ -605,55 +527,59 @@ export default function MobileRechargeModal({
                                     setSelectedPlan(plan.id);
                                     setError("");
                                 }}
-                                className={`min-h-[83px] rounded-[17px] border-[2px] px-[13px] py-[15px] flex-row items-center justify-between mb-[9px] ${
+                                className={`rounded-[17px] border-[2px] px-[15px] py-[16px] flex-row items-center justify-between mb-[10px] ${
                                     active
                                         ? "bg-[#E9EEF7] border-[#003767]"
                                         : "bg-[#FAFBFD] border-[#E3E7EC]"
                                 }`}
                             >
-
                                 <View className="flex-1 mr-3">
 
-                                    <Text className="text-[#003767] text-[22px] font-extrabold mb-[4px]">
-                                        ₦{formatAmount(plan.amount)}
+                                    <Text className="text-[#003767] text-[22px] font-extrabold mb-[5px]">
+                                        ₹{formatAmount(plan.amount)}
                                     </Text>
 
-                                    <Text className="text-[#778393] text-[13px]">
+                                    <Text className="text-black text-[13px] mb-[5px]">
                                         {plan.description}
+                                    </Text>
+
+                                    <Text className="text-[#003767] text-[11px] font-bold">
+                                        Validity: {plan.validity}
                                     </Text>
 
                                 </View>
 
                                 <View className="w-[32px] h-[32px] items-center justify-center">
-
                                     {active ? (
-
                                         <CircleDot
-                                            size={32}
+                                            size={30}
                                             color="#003767"
                                             strokeWidth={2.5}
                                         />
-
                                     ) : (
-
                                         <Circle
-                                            size={32}
+                                            size={30}
                                             color="#CBD4DF"
                                             strokeWidth={2}
                                         />
-
                                     )}
-
                                 </View>
 
                             </TouchableOpacity>
-
                         );
+                    })
 
-                    })}
+                ) : (
 
-                </View>
+                    <View className="bg-[#FFF7ED] border border-[#FED7AA] rounded-[15px] p-4">
+                        <Text className="text-[#9A3412] text-[13px] font-semibold">
+                            No recharge plans are currently available for this network.
+                        </Text>
+                    </View>
 
+                )}
+
+            </View>
 
                 {/* ERROR */}
 
@@ -685,7 +611,7 @@ export default function MobileRechargeModal({
                     ) : (
 
                         <Text className="text-white text-[18px] font-extrabold">
-                            Recharge ₦{formatAmount(activePlan?.amount || 0)}
+                            Recharge ₹{formatAmount(activePlan?.amount || 0)}
                         </Text>
 
                     )}
@@ -772,7 +698,7 @@ export default function MobileRechargeModal({
                 {/* AMOUNT */}
 
                 <Text className="text-[#003767] text-[35px] font-extrabold text-center">
-                    ₦{formatAmount(receipt?.amount)}
+                    ₹{formatAmount(receipt?.amount)}
                 </Text>
 
                 <Text className="text-[#202735] text-[17px] font-medium text-center mb-[32px]">

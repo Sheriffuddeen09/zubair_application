@@ -261,14 +261,17 @@ export default function CardConsole({
     }
 };
 
-    const saveTransactionLimit = async (key, value) => {
+    
+const saveTransactionLimit = async (key, value) => {
     if (!card?.id) return;
+
+    const finalValue = Math.round(Number(value) / 1000) * 1000;
 
     try {
         const response = await api.patch(
             `/api/cards/${card.id}/controls`,
             {
-                [key]: Math.round(Number(value) / 1000) * 1000,
+                [key]: finalValue,
             }
         );
 
@@ -278,14 +281,17 @@ export default function CardConsole({
             );
         }
 
-        const savedSettings =
-            response.data.settings ||
-            response.data.control;
+        const savedSettings = response.data.settings;
 
         if (savedSettings) {
-            setSettings((previous) => ({
+            setSettings(previous => ({
                 ...previous,
                 ...savedSettings,
+            }));
+        } else {
+            setSettings(previous => ({
+                ...previous,
+                [key]: finalValue,
             }));
         }
 
@@ -294,6 +300,7 @@ export default function CardConsole({
             text1: "Transaction Limit Updated",
             text2: "Your new limit has been saved.",
         });
+
     } catch (error) {
         console.log(
             "SAVE TRANSACTION LIMIT ERROR:",
@@ -309,10 +316,10 @@ export default function CardConsole({
                 error.message,
         });
 
-        // Reload the last saved values if saving fails.
-        fetchCardConsole();
+        await fetchCardConsole();
     }
 };
+
 
 
 

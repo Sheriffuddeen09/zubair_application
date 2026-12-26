@@ -586,8 +586,8 @@ const handleFreezeCard = async () => {
     };
 
 
-    const handleStatement = () => {
-        router.push("/statement");
+   const handleStatement = () => {
+        router.push("/(tabs)/account");
     };
 
     const handleCardSettings = () => {
@@ -1326,7 +1326,7 @@ const handleFreezeCard = async () => {
     onQrScanned={(qrResult) => {
         console.log("QR code scanned:", qrResult);
 
-        // Handle the scanned QR payment Console details here.
+        // Handle the scanned Statement QR payment Console details here.
     }}
     onChequeCapture={(image) => {
         console.log("Cheque captured:", image);

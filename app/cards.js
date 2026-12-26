@@ -1,20 +1,20 @@
-import CardConsole from "../components/CardConsole";
-import AddMoneyModal from "../components/AddMoney";
 import { useCallback, useState } from "react";
+import AddMoneyModal from "../components/AddMoney";
+import CardConsole from "../components/CardConsole";
 
 import * as Clipboard from "expo-clipboard";
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 
 import {
     Copy,
     CreditCard,
     Eye,
     EyeOff,
-    Star,
-    Wifi,
     Lock,
     SlidersHorizontal,
+    Star,
+    Wifi,
 } from "lucide-react-native";
 
 import {
@@ -63,8 +63,17 @@ const CardsScreen = () => {
     const [showAddMoneyModal, setShowAddMoneyModal] = useState(false);
 
     const [showCardConsole, setShowCardConsole] = useState(false);
+            
+    const DEFAULT_SETTINGS = {
+            online_ecommerce: true,
+            contactless_nfc: true,
+            international_transactions: false,
+            daily_pos_online_limit: 100000,
+            daily_atm_limit: 50000,
+            spent_today: 35000,
+        };
 
-    
+        const [settings, setSettings] = useState(DEFAULT_SETTINGS);
     // Update card after CardConsole changes it.
         const handleCardUpdated = useCallback((updatedCard) => {
             if (!updatedCard?.id) return;
@@ -233,7 +242,29 @@ const CardsScreen = () => {
     }
 };
 
+const fetchCardSettings = async (cardId) => {
+    if (!cardId) return;
 
+    try {
+        const response = await api.get(
+            `/api/cards/${cardId}/controls`
+        );
+
+        console.log("CARD SETTINGS RESPONSE:", response.data);
+
+        if (response.data?.success) {
+            setSettings((previous) => ({
+                ...previous,
+                ...(response.data.settings || {}),
+            }));
+        }
+    } catch (error) {
+        console.log(
+            "FETCH CARD SETTINGS ERROR:",
+            error.response?.data || error.message
+        );
+    }
+};
     const fetchCards = useCallback(async (isRefresh = false) => {
         if (isRefresh) {
             setRefreshing(true);
@@ -258,6 +289,12 @@ const CardsScreen = () => {
                 [];
 
             setCards(Array.isArray(result) ? result : []);
+
+            const selectedCard = Array.isArray(result) ? result[0] : null;
+
+            if (selectedCard?.id) {
+                await fetchCardSettings(selectedCard.id);
+            }
 
             setTransactions(
                 raw?.transactions?.data ??
@@ -1068,6 +1105,7 @@ const CardsScreen = () => {
                                 onFreeze={handleFreezeCard}
                                 setShowCardConsole={setShowCardConsole}
                                 showCardConsole={showCardConsole}
+                                settings={settings} setSettings={setSettings}
                             />
                         </View>
                     </>
