@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 
 import {
     View,
+    Image,
     Text,
     Modal,
     TextInput,
@@ -98,10 +99,10 @@ export default function BillPaymentModal({
 }) {
 
     const [selectedBiller, setSelectedBiller] =
-        useState(BILLERS[2]);
+        useState(BILLERS[0]);
 
     const [accountNumber, setAccountNumber] =
-        useState("9001284912");
+        useState("");
 
     const [error, setError] = useState("");
 
@@ -114,8 +115,8 @@ export default function BillPaymentModal({
 
     useEffect(() => {
         if (visible) {
-            setSelectedBiller(BILLERS[2]);
-            setAccountNumber("9001284912");
+            setSelectedBiller(BILLERS[0]);
+            setAccountNumber("");
             setError("");
             setLoading(false);
             setScreen("form");
@@ -185,7 +186,7 @@ export default function BillPaymentModal({
                 account: updatedAccount,
             });
 
-            // Replace payment form with receipt.
+            // Replace payment form with receipt. YES
             setScreen("receipt");
 
         } catch (err) {
@@ -418,19 +419,13 @@ export default function BillPaymentModal({
 
                 {/* YES BANK LOGO */}
 
-                <View className="flex-row items-center justify-center mb-[17px]">
-
-                    <Check
-                        size={39}
-                        color="#C21850"
-                        strokeWidth={3}
-                    />
-
-                    <Text className="text-[#1D36B9] text-[28px] font-extrabold ml-1">
-                        YES BANK
-                    </Text>
-
-                </View>
+                <Image
+                    source={require("../../assets/images/logo.png")}
+                    style={{
+                        width: 60,
+                        height: 60
+                    }}
+                />
 
 
                 {/* SUCCESS ICON */}

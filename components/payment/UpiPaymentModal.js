@@ -24,6 +24,45 @@ import {
 
 import api from "../../app/Api/axios";
 
+
+const FloatingInput = ({
+        label,
+        value,
+        onChangeText,
+        placeholder,
+        keyboardType = "default",
+        prefix,
+    }) => (
+        <View className="mb-7">
+            <View className="absolute -top-[11px] left-[17px] z-10 bg-white px-2">
+                <Text className="text-[#344054] text-[14px] font-medium">
+                    {label}
+                </Text>
+            </View>
+
+            <View className="h-[84px] border-2 border-[#A0ACBC] rounded-[18px] flex-row items-center px-5">
+                {prefix && (
+                    <Text className="text-[#003568] text-[25px] font-extrabold mr-3">
+                        {prefix}
+                    </Text>
+                )}
+
+                <TextInput
+                    value={value}
+                    onChangeText={onChangeText}
+                    placeholder={placeholder}
+                    placeholderTextColor="#344054"
+                    keyboardType={keyboardType}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!processing}
+                    className="flex-1 text-[#172033] text-[17px] p-0"
+                />
+            </View>
+        </View>
+    );
+
+    
 export default function UpiPaymentModal({
     visible,
     onClose,
@@ -240,43 +279,7 @@ export default function UpiPaymentModal({
     };
 
     // response
-    const FloatingInput = ({
-        label,
-        value,
-        onChangeText,
-        placeholder,
-        keyboardType = "default",
-        prefix,
-    }) => (
-        <View className="mb-7">
-            <View className="absolute -top-[11px] left-[17px] z-10 bg-white px-2">
-                <Text className="text-[#344054] text-[14px] font-medium">
-                    {label}
-                </Text>
-            </View>
-
-            <View className="h-[84px] border-2 border-[#A0ACBC] rounded-[18px] flex-row items-center px-5">
-                {prefix && (
-                    <Text className="text-[#003568] text-[25px] font-extrabold mr-3">
-                        {prefix}
-                    </Text>
-                )}
-
-                <TextInput
-                    value={value}
-                    onChangeText={onChangeText}
-                    placeholder={placeholder}
-                    placeholderTextColor="#344054"
-                    keyboardType={keyboardType}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!processing}
-                    className="flex-1 text-[#172033] text-[17px] p-0"
-                />
-            </View>
-        </View>
-    );
-
+    
     const ReceiptRow = ({
         label,
         value,

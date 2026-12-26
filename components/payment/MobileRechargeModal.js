@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect } from "react";
 
 import {
     View,
+    Image,
     Text,
     Modal,
     TextInput,
@@ -123,28 +125,29 @@ const RECHARGE_PLANS = {
 };
 
 
+// =============================================
+// FORMAT AMOUNT - INDIA
+// =============================================
 
 const formatAmount = (amount) => {
-    return Number(amount || 0).toLocaleString("en-NG");
+    return Number(amount || 0).toLocaleString("en-IN");
 };
 
 
 // =============================================
-// FORMAT PHONE NUMBER  Nigeria
+// FORMAT INDIAN PHONE NUMBER
 // =============================================
 
 const formatPhone = (value) => {
-    const digits = value.replace(/\D/g, "").slice(0, 11);
+    const digits = String(value || "")
+        .replace(/\D/g, "")
+        .slice(0, 10);
 
-    if (digits.length <= 4) {
+    if (digits.length <= 5) {
         return digits;
     }
 
-    if (digits.length <= 7) {
-        return `${digits.slice(0, 4)} ${digits.slice(4)}`;
-    }
-
-    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+    return `${digits.slice(0, 5)} ${digits.slice(5)}`;
 };
 
 
@@ -164,13 +167,13 @@ const formatDate = (date) => {
     const today = new Date();
 
     if (parsed.toDateString() === today.toDateString()) {
-        return "Today, " + parsed.toLocaleTimeString("en-NG", {
+        return "Today, " + parsed.toLocaleTimeString("en-IN", {
             hour: "2-digit",
             minute: "2-digit",
         });
     }
 
-    return parsed.toLocaleString("en-NG", {
+    return parsed.toLocaleString("en-IN", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -204,12 +207,13 @@ export default function MobileRechargeModal({
     account,
 }) {
 
-    const [mobileNumber, setMobileNumber] =
-        useState("9876543210");
+    const [mobileNumber, setMobileNumber] = useState("");
+
+    const [fetchingNumber, setFetchingNumber] = useState(false);
 
     const [selectedOperator, setSelectedOperator] = useState("jio");
 
-    const [selectedPlan, setSelectedPlan] = useState("airtel299");
+    const [selectedPlan, setSelectedPlan] = useState("jio299");
 
     const [error, setError] = useState("");
 
@@ -221,40 +225,72 @@ export default function MobileRechargeModal({
 
 
     // =========================================
-    // RESET WHEN MODAL OPENS INR
+    // FETCH REGISTERED MOBILE NUMBER
     // =========================================
 
-    useEffect(() => {
-    if (visible) {
-        setMobileNumber("0803 123 4567");
-        setSelectedOperator("jio");
-        setSelectedPlan("airtel299");
-        setError("");
-        setLoading(false);
-        setScreen("form");
-        setReceipt(null);
-    }
-}, [visible]);
+    const fetchRegisteredMobile = async () => {
+
+        setFetchingNumber(true);
+
+        try {
+
+            const response = await api.get("/api/card-console");
+
+            const registeredNumber =
+                response.data?.user?.mobile_number;
+
+            if (registeredNumber) {
+
+                let digits = String(registeredNumber)
+                    .replace(/\D/g, "");
+
+                // Remove India's country code if stored with +91.
+                if (digits.length > 10 && digits.startsWith("91")) {
+                    digits = digits.slice(2);
+                }
+
+                // Keep the last 10 digits.
+                digits = digits.slice(-10);
+
+                setMobileNumber(formatPhone(digits));
+
+                setError("");
+
+            } else {
+
+                setMobileNumber("");
+
+                setError(
+                    "No registered mobile number was found."
+                );
+
+            }
+
+        } catch (err) {
+
+            console.log(
+                "FETCH MOBILE ERROR:",
+                err.response?.data || err.message
+            );
+
+            setMobileNumber("");
+
+            setError(
+                err.response?.data?.message ||
+                "Unable to fetch your registered mobile number."
+            );
+
+        } finally {
+
+            setFetchingNumber(false);
+
+        }
+    };
 
 
     // =========================================
-    // CURRENT PLANS
+    // HANDLE MOBILE NUMBER CHANGE
     // =========================================
-const currentPlans = RECHARGE_PLANS[selectedOperator] || [];
-
-const activePlan =
-    currentPlans.find((plan) => plan.id === selectedPlan) ||
-    currentPlans[0] ||
-    null;
-
-const handleOperatorChange = (operatorId) => {
-    const plans = RECHARGE_PLANS[operatorId] || [];
-
-    setSelectedOperator(operatorId);
-    setSelectedPlan(plans[0]?.id || "");
-    setError("");
-};
-
 
     const handleMobileNumberChange = (value) => {
 
@@ -265,28 +301,94 @@ const handleOperatorChange = (operatorId) => {
 
 
     // =========================================
-    // PROCESS Recharge
+    // RESET WHEN MODAL OPENS
+    // =========================================
+
+    useEffect(() => {
+
+        if (visible) {
+
+            setMobileNumber("");
+
+            setSelectedOperator("jio");
+
+            setSelectedPlan("jio299");
+
+            setError("");
+
+            setLoading(false);
+
+            setScreen("form");
+
+            setReceipt(null);
+
+            fetchRegisteredMobile();
+
+        }
+
+    }, [visible]);
+
+
+    // =========================================
+    // CURRENT PLANS
+    // =========================================
+
+    const currentPlans =
+        RECHARGE_PLANS[selectedOperator] || [];
+
+    const activePlan =
+        currentPlans.find(
+            (plan) => plan.id === selectedPlan
+        ) ||
+        currentPlans[0] ||
+        null;
+
+
+    // =========================================
+    // HANDLE OPERATOR CHANGE
+    // =========================================
+
+    const handleOperatorChange = (operatorId) => {
+
+        const plans = RECHARGE_PLANS[operatorId] || [];
+
+        setSelectedOperator(operatorId);
+
+        setSelectedPlan(plans[0]?.id || "");
+
+        setError("");
+    };
+
+
+    // =========================================
+    // PROCESS RECHARGE
     // =========================================
 
     const handleRecharge = async () => {
 
+        if (loading || fetchingNumber) return;
+
         const digits = mobileNumber.replace(/\D/g, "");
 
-        if (!/^0[0-9]{10}$/.test(digits)) {
+        // Validate 10-digit Indian mobile number.
+        if (!/^[6-9]\d{9}$/.test(digits)) {
+
             setError(
-                "Please enter a valid 11-digit Nigerian mobile number."
+                "Please enter a valid 10-digit Indian mobile number."
             );
+
             return;
         }
 
         if (!activePlan) {
+
             setError("Please select a recharge plan.");
+
             return;
         }
 
-        if (loading) return;
-
         setLoading(true);
+
         setError("");
 
         try {
@@ -301,40 +403,63 @@ const handleOperatorChange = (operatorId) => {
             );
 
             if (!response.data?.success) {
+
                 throw new Error(
                     response.data?.message ||
                     "Unable to complete recharge."
                 );
+
             }
 
             const data = response.data.recharge;
 
             const updatedAccount = response.data.account;
 
+            if (!data) {
+                throw new Error(
+                    "Recharge response did not contain transaction details."
+                );
+            }
+
             // =================================
             // SAVE RECEIPT INFORMATION
             // =================================
 
             setReceipt({
+
                 amount: data.amount,
+
                 currency: "INR",
+
                 mobileNumber: data.mobile_number,
+
                 operatorName: data.operator_name,
+
                 reference: data.reference,
+
                 status: data.status,
+
                 date: data.created_at,
+
                 paymentMode: data.payment_mode,
+
                 debitedAccount: updatedAccount?.account_number,
+
             });
+
 
             // =================================
             // UPDATE PARENT ACCOUNT BALANCE
             // =================================
 
             onProceed?.({
+
                 recharge: data,
+
                 account: updatedAccount,
+
             });
+
 
             // =================================
             // SHOW SUCCESS RECEIPT
@@ -343,6 +468,11 @@ const handleOperatorChange = (operatorId) => {
             setScreen("receipt");
 
         } catch (err) {
+
+            console.log(
+                "MOBILE RECHARGE ERROR:",
+                err.response?.data || err.message
+            );
 
             const errors = err.response?.data?.errors;
 
@@ -424,6 +554,7 @@ const handleOperatorChange = (operatorId) => {
 
                     <TouchableOpacity
                         onPress={onClose}
+                        disabled={loading}
                         className="w-[38px] h-[38px] items-center justify-center ml-2"
                     >
 
@@ -446,7 +577,7 @@ const handleOperatorChange = (operatorId) => {
                         <View className="absolute left-[17px] -top-[10px] z-10 bg-white px-[7px]">
 
                             <Text className="text-[#3D4C63] text-[14px] font-semibold">
-                                11-Digit Nigerian Mobile Number
+                                10-Digit Indian Mobile Number (+91)
                             </Text>
 
                         </View>
@@ -455,8 +586,9 @@ const handleOperatorChange = (operatorId) => {
                             value={mobileNumber}
                             onChangeText={handleMobileNumberChange}
                             keyboardType="number-pad"
-                            maxLength={13}
-                            placeholder="0803 123 4567"
+                            maxLength={11}
+                            editable={!fetchingNumber && !loading}
+                            placeholder=""
                             placeholderTextColor="#9AA4B2"
                             className="h-[84px] border-[1.8px] border-[#91A6C2] rounded-[19px] px-[23px] text-[#182438] text-[19px] font-medium"
                             style={{
@@ -470,116 +602,135 @@ const handleOperatorChange = (operatorId) => {
                 </View>
 
 
+                {/* OPERATORS */}
 
-            <View className="flex-row justify-between mb-[22px]">
+                <View className="flex-row justify-between mb-[22px]">
 
-                {OPERATORS.map((operator) => {
+                    {OPERATORS.map((operator) => {
 
-                    const active = selectedOperator === operator.id;
-
-                    return (
-                        <TouchableOpacity
-                            key={operator.id}
-                            activeOpacity={0.8}
-                            onPress={() => handleOperatorChange(operator.id)}
-                            className={`flex-1 mx-[4px] text-[10px] px-1 py-2 rounded-lg border-[2px] items-center justify-center ${
-                                active
-                                    ? "bg-[#003767] border-[#003767]"
-                                    : "bg-[#FAFBFD] border-[#D0D8E1]"
-                            }`}
-                        >
-                            <Text
-                                numberOfLines={1}
-                                className={`text-[11px] font-bold ${
-                                    active ? "text-white" : "text-[#34445B]"
-                                }`}
-                            >
-                                {operator.name}
-                            </Text>
-                        </TouchableOpacity>
-                    );
-                })}
-
-            </View>
-
-
-            <View className="flex-row items-center justify-between mb-[12px]">
-                <Text className="text-[#29394E] text-[14px] font-bold">
-                    Select Plan
-                </Text>
-
-            </View>
-
-            {/* RECHARGE PLANS */}
-
-            <View className="mb-[22px]">
-
-                {currentPlans.length > 0 ? (
-
-                    currentPlans.map((plan) => {
-                        const active = selectedPlan === plan.id;
+                        const active = selectedOperator === operator.id;
 
                         return (
                             <TouchableOpacity
-                                key={plan.id}
+                                key={operator.id}
                                 activeOpacity={0.8}
-                                onPress={() => {
-                                    setSelectedPlan(plan.id);
-                                    setError("");
-                                }}
-                                className={`rounded-[17px] border-[2px] px-[15px] py-[16px] flex-row items-center justify-between mb-[10px] ${
+                                onPress={() => handleOperatorChange(operator.id)}
+                                disabled={loading}
+                                className={`flex-1 mx-[4px] text-[10px] px-1 py-2 rounded-lg border-[2px] items-center justify-center ${
                                     active
-                                        ? "bg-[#E9EEF7] border-[#003767]"
-                                        : "bg-[#FAFBFD] border-[#E3E7EC]"
+                                        ? "bg-[#003767] border-[#003767]"
+                                        : "bg-[#FAFBFD] border-[#D0D8E1]"
                                 }`}
                             >
-                                <View className="flex-1 mr-3">
-
-                                    <Text className="text-[#003767] text-[22px] font-extrabold mb-[5px]">
-                                        ₹{formatAmount(plan.amount)}
-                                    </Text>
-
-                                    <Text className="text-black text-[13px] mb-[5px]">
-                                        {plan.description}
-                                    </Text>
-
-                                    <Text className="text-[#003767] text-[11px] font-bold">
-                                        Validity: {plan.validity}
-                                    </Text>
-
-                                </View>
-
-                                <View className="w-[32px] h-[32px] items-center justify-center">
-                                    {active ? (
-                                        <CircleDot
-                                            size={30}
-                                            color="#003767"
-                                            strokeWidth={2.5}
-                                        />
-                                    ) : (
-                                        <Circle
-                                            size={30}
-                                            color="#CBD4DF"
-                                            strokeWidth={2}
-                                        />
-                                    )}
-                                </View>
-
+                                <Text
+                                    numberOfLines={1}
+                                    className={`text-[11px] font-bold ${
+                                        active ? "text-white" : "text-[#34445B]"
+                                    }`}
+                                >
+                                    {operator.name}
+                                </Text>
                             </TouchableOpacity>
                         );
-                    })
+                    })}
 
-                ) : (
+                </View>
 
-                    <View className="bg-[#FFF7ED] border border-[#FED7AA] rounded-[15px] p-4">
-                        <Text className="text-[#9A3412] text-[13px] font-semibold">
-                            No recharge plans are currently available for this network.
-                        </Text>
-                    </View>
 
-                )}
+                <View className="flex-row items-center justify-between mb-[12px]">
 
-            </View>
+                    <Text className="text-[#29394E] text-[14px] font-bold">
+                        Select Plan
+                    </Text>
+
+                </View>
+
+
+                {/* RECHARGE PLANS */}
+
+                <View className="mb-[22px]">
+
+                    {currentPlans.length > 0 ? (
+
+                        currentPlans.map((plan) => {
+
+                            const active = selectedPlan === plan.id;
+
+                            return (
+
+                                <TouchableOpacity
+                                    key={plan.id}
+                                    activeOpacity={0.8}
+                                    onPress={() => {
+                                        setSelectedPlan(plan.id);
+                                        setError("");
+                                    }}
+                                    disabled={loading}
+                                    className={`rounded-[17px] border-[2px] px-[15px] py-[16px] flex-row items-center justify-between mb-[10px] ${
+                                        active
+                                            ? "bg-[#E9EEF7] border-[#003767]"
+                                            : "bg-[#FAFBFD] border-[#E3E7EC]"
+                                    }`}
+                                >
+
+                                    <View className="flex-1 mr-3">
+
+                                        <Text className="text-[#003767] text-[22px] font-extrabold mb-[5px]">
+                                            ₹{formatAmount(plan.amount)}
+                                        </Text>
+
+                                        <Text className="text-black text-[13px] mb-[5px]">
+                                            {plan.description}
+                                        </Text>
+
+                                        <Text className="text-[#003767] text-[11px] font-bold">
+                                            Validity: {plan.validity}
+                                        </Text>
+
+                                    </View>
+
+                                    <View className="w-[32px] h-[32px] items-center justify-center">
+
+                                        {active ? (
+
+                                            <CircleDot
+                                                size={30}
+                                                color="#003767"
+                                                strokeWidth={2.5}
+                                            />
+
+                                        ) : (
+
+                                            <Circle
+                                                size={30}
+                                                color="#CBD4DF"
+                                                strokeWidth={2}
+                                            />
+
+                                        )}
+
+                                    </View>
+
+                                </TouchableOpacity>
+
+                            );
+
+                        })
+
+                    ) : (
+
+                        <View className="bg-[#FFF7ED] border border-[#FED7AA] rounded-[15px] p-4">
+
+                            <Text className="text-[#9A3412] text-[13px] font-semibold">
+                                No recharge plans are currently available for this network.
+                            </Text>
+
+                        </View>
+
+                    )}
+
+                </View>
+
 
                 {/* ERROR */}
 
@@ -596,12 +747,12 @@ const handleOperatorChange = (operatorId) => {
 
                 <TouchableOpacity
                     activeOpacity={0.85}
-                    disabled={loading}
+                    disabled={loading || fetchingNumber}
                     onPress={handleRecharge}
                     className="h-[58px] bg-[#003767] rounded-[17px] items-center justify-center"
                 >
 
-                    {loading ? (
+                    {loading || fetchingNumber ? (
 
                         <ActivityIndicator
                             size="large"
@@ -645,24 +796,13 @@ const handleOperatorChange = (operatorId) => {
 
                 {/* YES BANK BRAND */}
 
-                <View className="flex-row items-center justify-center mb-[17px]">
-
-                    <View className="mr-[5px]">
-
-                        <Check
-                            size={40}
-                            color="#C21850"
-                            strokeWidth={3}
+                 <Image
+                            source={require("../../assets/images/logo.png")}
+                            style={{
+                                width: 60,
+                                height: 60
+                            }}
                         />
-
-                    </View>
-
-                    <Text className="text-[#1D36B9] text-[28px] font-extrabold">
-                        YES BANK
-                    </Text>
-
-                </View>
-
 
                 {/* SUCCESS ICON */}
 
@@ -672,7 +812,8 @@ const handleOperatorChange = (operatorId) => {
 
                         <View className="w-[45px] h-[45px] rounded-full bg-[#278044] items-center justify-center">
 
-                            <Check  size={32}
+                            <Check
+                                size={32}
                                 color="#FFFFFF"
                                 strokeWidth={3.5}
                             />
@@ -789,7 +930,7 @@ const handleOperatorChange = (operatorId) => {
 
 
     // =========================================
-    // MAIN MODAL
+    // MAIN MODAL YES
     // =========================================
 
     return (

@@ -285,9 +285,7 @@ export default function PaymentScreen({
 
     const [scannerVisible, setScannerVisible] = useState(false);
     const [sendMoneyVisible, setSendMoneyVisible] = useState(false);
-    const [upiVisible, setUpiVisible] = useState(false);
     const [bankTransferVisible, setBankTransferVisible] = useState(false);
-    const [billPaymentVisible, setBillPaymentVisible] = useState(false);
     const [mobileRechargeVisible, setMobileRechargeVisible] = useState(false);
         
         const { action } = useLocalSearchParams();
@@ -397,7 +395,7 @@ export default function PaymentScreen({
                     break;
 
                 case "upi":
-                    setUpiVisible(true);
+                    setShowUpiModal(true);
                     break;
 
                 case "bank":
@@ -405,7 +403,7 @@ export default function PaymentScreen({
                     break;
 
                 case "bill":
-                    setBillPaymentVisible(true);
+                    setShowBillPaymentModal(true);
                     break;
 
                 case "recharge":
@@ -605,7 +603,7 @@ export default function PaymentScreen({
                     />
                 }
                 contentContainerStyle={{
-                    paddingBottom: 115,
+                    paddingBottom: 15,
                 }}
             >
                 {/* HEADER */}
@@ -688,7 +686,7 @@ export default function PaymentScreen({
 
                                 <View className="flex-row items-center justify-between mt-4">
                                     <View className="flex-1">
-                                        <Text className="text-white/60 text-[10px]">
+                                        <Text className="text-white text-[10px]">
                                             {account.account_name ||
                                                 account.name ||
                                                 account.account_type ||

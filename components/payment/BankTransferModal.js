@@ -1,28 +1,29 @@
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
-    View,
-    Text,
-    Modal,
-    TextInput,
-    TouchableOpacity,
-    KeyboardAvoidingView,
-    Platform,
-    StatusBar,
+    ActivityIndicator,
     Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
     Pressable,
     ScrollView,
-    ActivityIndicator,
+    StatusBar,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 import {
+    Check,
+    Clock,
+    Hourglass,
     Landmark,
     X,
-    Hourglass,
-    Clock,
-    Check,
-} from "lucide-react-native"; 
+} from "lucide-react-native";
+
 const TRANSFER_MODES = [
     { id: "IMPS", title: "IMPS (Instant)" },
     { id: "NEFT", title: "NEFT" },
@@ -55,6 +56,45 @@ const getTransaction = (result) =>
     result?.transfer ??
     result;
 
+const FloatingInput = ({
+    label,
+    value,
+    onChangeText,
+    placeholder,
+    keyboardType = "default",
+    autoCapitalize = "characters",
+    maxLength,
+    processing = false,
+}) => {
+    return (
+        <View className="mb-[26px]">
+            <View className="absolute -top-[10px] left-[17px] z-10 bg-white px-2">
+                <Text className="text-[#344054] text-[14px] font-medium">
+                    {label}
+                </Text>
+            </View>
+
+            <View className="h-[72px] border-2 border-[#A0ACBC] rounded-[18px] flex-row items-center px-5">
+                <TextInput
+                    value={value}
+                    onChangeText={onChangeText}
+                    placeholder={placeholder}
+                    placeholderTextColor="#8290A3"
+                    keyboardType={keyboardType}
+                    autoCapitalize={autoCapitalize}
+                    autoCorrect={false}
+                    maxLength={maxLength}
+                    editable={!processing}
+                    blurOnSubmit={false}
+                    selectTextOnFocus={false}
+                    underlineColorAndroid="transparent"
+                    className="flex-1 text-[#172033] text-[16px] font-medium p-0"
+                />
+            </View>
+        </View>
+    );
+};
+
 export default function BankTransferModal({
     visible,
     onClose,
@@ -65,25 +105,25 @@ export default function BankTransferModal({
     initialAccountNumber = "",
     initialIfsc = "",
     initialAmount = "",
-    initialMode = "NEFT",
+    initialMode = "IMPS",
 }) {
     const [stage, setStage] = useState("form");
 
     const [transferMode, setTransferMode] = useState(initialMode);
-    const [beneficiaryName, setBeneficiaryName] = useState(initialBeneficiaryName);
-    const [accountNumber, setAccountNumber] = useState(initialAccountNumber);
+    const [beneficiaryName, setBeneficiaryName] = useState(
+        initialBeneficiaryName
+    );
+    const [accountNumber, setAccountNumber] = useState(
+        initialAccountNumber
+    );
     const [ifsc, setIfsc] = useState(initialIfsc);
     const [amount, setAmount] = useState(initialAmount);
-
-    const [mpin, setMpin] = useState("");
-    const [mpinConfirmation, setMpinConfirmation] = useState("");
-    const [creatingMpin, setCreatingMpin] = useState(false);
-    const [hasMpin, setHasMpin] = useState(true);
 
     const [processing, setProcessing] = useState(false);
     const [transaction, setTransaction] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
 
+    // Reset modal when opened
     useEffect(() => {
         if (!visible) return;
 
@@ -93,9 +133,6 @@ export default function BankTransferModal({
         setAccountNumber(initialAccountNumber);
         setIfsc(initialIfsc);
         setAmount(initialAmount);
-        setMpin("");
-        setMpinConfirmation("");
-        setCreatingMpin(false);
         setProcessing(false);
         setTransaction(null);
         setErrorMessage("");
@@ -112,12 +149,12 @@ export default function BankTransferModal({
         if (processing) return;
 
         setStage("form");
-        setMpin("");
-        setMpinConfirmation("");
         setTransaction(null);
+        setErrorMessage("");
         onClose?.();
     };
 
+    // Amount formatter
     const handleAmountChange = (value) => {
         const cleaned = value.replace(/[^0-9.]/g, "");
         const parts = cleaned.split(".");
@@ -129,8 +166,11 @@ export default function BankTransferModal({
                 ? `${parts[0]}.${parts[1].slice(0, 2)}`
                 : cleaned
         );
+
+        setErrorMessage("");
     };
 
+    // Validate transfer details
     const validateForm = () => {
         const cleanName = beneficiaryName.trim();
         const cleanAccount = accountNumber.trim();
@@ -138,7 +178,10 @@ export default function BankTransferModal({
         const numericAmount = Number(amount);
 
         if (!cleanName) {
-            Alert.alert("Beneficiary Required", "Enter the beneficiary name.");
+            Alert.alert(
+                "Beneficiary Required",
+                "Enter the beneficiary name."
+            );
             return false;
         }
 
@@ -159,7 +202,10 @@ export default function BankTransferModal({
         }
 
         if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-            Alert.alert("Invalid Amount", "Enter a valid transfer amount.");
+            Alert.alert(
+                "Invalid Amount",
+                "Enter a valid transfer amount."
+            );
             return false;
         }
 
@@ -172,21 +218,27 @@ export default function BankTransferModal({
         }
 
         if (!api) {
-            Alert.alert("Connection Error", "The payment API is unavailable.");
+            Alert.alert(
+                "Connection Error",
+                "The payment API is unavailable."
+            );
             return false;
         }
 
         return true;
     };
 
-    // Save or retrieve the beneficiary, then request MPIN authentication.
+    // Save beneficiary and submit transfer directly
     const handleProceed = async () => {
-        if (!validateForm()) return;
+        if (processing || !validateForm()) return;
 
         setProcessing(true);
         setErrorMessage("");
 
         try {
+            console.log("BANK TRANSFER: Saving beneficiary...");
+
+            // STEP 1: Save beneficiary
             const beneficiaryResponse = await api.post(
                 "/api/bank-transfer/beneficiaries",
                 {
@@ -194,6 +246,11 @@ export default function BankTransferModal({
                     account_number: accountNumber.trim(),
                     ifsc_code: ifsc.trim().toUpperCase(),
                 }
+            );
+
+            console.log(
+                "BENEFICIARY RESPONSE:",
+                beneficiaryResponse.data
             );
 
             const beneficiaryResult = unwrap(beneficiaryResponse);
@@ -205,14 +262,16 @@ export default function BankTransferModal({
 
             let beneficiaryId = beneficiary?.id;
 
-            // If the save endpoint returns only a success message,
-            // retrieve the saved beneficiary from the list.
+            // STEP 2: Find beneficiary if ID was not returned
             if (!beneficiaryId) {
+                console.log("Fetching saved beneficiaries...");
+
                 const listResponse = await api.get(
                     "/api/bank-transfer/beneficiaries"
                 );
 
                 const listResult = unwrap(listResponse);
+
                 const list =
                     listResult.beneficiaries ??
                     listResult.data?.beneficiaries ??
@@ -221,7 +280,8 @@ export default function BankTransferModal({
 
                 const match = (Array.isArray(list) ? list : []).find(
                     (item) =>
-                        String(item.account_number) === accountNumber.trim() &&
+                        String(item.account_number) ===
+                            accountNumber.trim() &&
                         String(item.ifsc_code).toUpperCase() ===
                             ifsc.trim().toUpperCase()
                 );
@@ -235,70 +295,23 @@ export default function BankTransferModal({
                 );
             }
 
-            const statusResponse = await api.get(
-                "/api/bank-transfer/mpin/status"
-            );
-
-            const statusResult = unwrap(statusResponse);
-            const alreadyHasMpin = Boolean(
-                statusResult.has_mpin ??
-                statusResult.data?.has_mpin
-            );
-
-            setHasMpin(alreadyHasMpin);
-            setCreatingMpin(!alreadyHasMpin);
-            setStage("mpin");
-
-            // Store the ID for the transfer submission.
-            setTransaction({
-                beneficiary_id: beneficiaryId,
-            });
-        } catch (error) {
-            console.log(
-                "BANK BENEFICIARY ERROR:",
-                error.response?.data || error.message
-            );
-
-            Alert.alert(
-                "Unable to Continue",
-                error.response?.data?.message ||
-                    error.message ||
-                    "Unable to prepare this transfer."
-            );
-        } finally {
-            setProcessing(false);
-        }
-    };
-
-    // Submit the actual transfer to Laravel.
-    const submitTransfer = async (pin) => {
-        const beneficiaryId = transaction?.beneficiary_id;
-
-        if (!beneficiaryId) {
-            Alert.alert(
-                "Beneficiary Error",
-                "Please go back and enter the beneficiary details again."
-            );
-            setStage("form");
-            return;
-        }
-
-        setProcessing(true);
-        setErrorMessage("");
-
-        try {
-            const payload = {
-                account_id: account?.id ?? account?.account_id,
-                beneficiary_id: beneficiaryId,
-                amount: Number(amount),
-                transfer_mode: transferMode,
-                mpin: pin,
-                description: null,
-            };
+            // STEP 3: Submit transfer directly without MPIN
+            console.log("BANK TRANSFER: Submitting payment...");
 
             const response = await api.post(
-                "/api/bank-transfer/send",
-                payload
+                "/api/bank-transfer/direct-send",
+                {
+                    account_id: account?.id ?? account?.account_id,
+                    beneficiary_id: beneficiaryId,
+                    amount: Number(amount),
+                    transfer_mode: transferMode,
+                    description: null,
+                }
+            );
+
+            console.log(
+                "BANK TRANSFER RESPONSE:",
+                response.data
             );
 
             const result = unwrap(response);
@@ -306,110 +319,85 @@ export default function BankTransferModal({
 
             if (
                 !createdTransaction ||
-                (!createdTransaction.reference &&
-                    !createdTransaction.id)
+                (
+                    !createdTransaction.reference &&
+                    !createdTransaction.id
+                )
             ) {
                 throw new Error(
                     "Laravel did not return a valid transaction receipt."
                 );
             }
 
-            setTransaction({
+            // STEP 4: Prepare receipt
+            const completedTransaction = {
                 ...createdTransaction,
+
                 beneficiary_name:
                     createdTransaction.beneficiary_name ||
                     beneficiaryName.trim(),
+
                 beneficiary_account_number:
                     createdTransaction.beneficiary_account_number ||
                     accountNumber.trim(),
+
                 beneficiary_ifsc:
                     createdTransaction.beneficiary_ifsc ||
                     ifsc.trim().toUpperCase(),
+
                 amount:
                     createdTransaction.amount ?? Number(amount),
+
                 transfer_mode:
                     createdTransaction.transfer_mode || transferMode,
+
                 status:
                     createdTransaction.status || "under_processing",
+
                 reference:
                     createdTransaction.reference ||
                     `TRANSFER-${createdTransaction.id}`,
+
                 currency:
                     createdTransaction.currency ||
                     account?.currency ||
                     "INR",
-            });
+            };
 
+            // STEP 5: Display receipt modal
+            setTransaction(completedTransaction);
             setStage("receipt");
 
             onProceed?.({
                 ...result,
-                transaction: createdTransaction,
+                transaction: completedTransaction,
             });
+
         } catch (error) {
             console.log(
                 "BANK TRANSFER ERROR:",
+                error.response?.status,
                 error.response?.data || error.message
             );
 
             const message =
                 error.response?.data?.message ||
                 error.message ||
-                "Your transfer could not be submitted.";
+                "Your transfer could not be completed.";
 
             setErrorMessage(message);
 
-            Alert.alert("Transfer Not Submitted", message);
+            Alert.alert(
+                "Transfer Failed",
+                message
+            );
+
         } finally {
             setProcessing(false);
         }
     };
 
-    const handleMpinSubmit = async () => {
-        if (!/^\d{4}$/.test(mpin)) {
-            Alert.alert("Invalid MPIN", "Enter your 4-digit MPIN.");
-            return;
-        }
-
-        if (creatingMpin) {
-            if (mpin !== mpinConfirmation) {
-                Alert.alert(
-                    "MPIN Does Not Match",
-                    "Both MPIN entries must be the same."
-                );
-                return;
-            }
-
-            setProcessing(true);
-
-            try {
-                await api.post("/api/bank-transfer/mpin", {
-                    mpin,
-                    mpin_confirmation: mpinConfirmation,
-                });
-
-                await submitTransfer(mpin);
-            } catch (error) {
-                console.log(
-                    "CREATE MPIN ERROR:",
-                    error.response?.data || error.message
-                );
-
-                Alert.alert(
-                    "Unable to Create MPIN",
-                    error.response?.data?.message ||
-                        "Your MPIN could not be created."
-                );
-
-                setProcessing(false);
-            }
-
-            return;
-        }
-
-        await submitTransfer(mpin);
-    };
-
+    // Bank and account details
     const bankName =
         account?.bank_name ||
         account?.bank?.name ||
@@ -419,6 +407,7 @@ export default function BankTransferModal({
         account?.account_number || account?.number || ""
     ).slice(-4);
 
+    // Receipt status
     const receiptStatus = String(
         transaction?.status || "under_processing"
     ).toLowerCase();
@@ -427,6 +416,12 @@ export default function BankTransferModal({
         "under_processing",
         "pending",
         "processing",
+    ].includes(receiptStatus);
+
+    const isSuccessful = [
+        "completed",
+        "success",
+        "successful",
     ].includes(receiptStatus);
 
     const receiptDate = transaction?.created_at
@@ -442,39 +437,6 @@ export default function BankTransferModal({
               minute: "2-digit",
           })}`;
 
-    const FloatingInput = ({
-        label,
-        value,
-        onChangeText,
-        placeholder,
-        keyboardType = "default",
-        autoCapitalize = "characters",
-        maxLength,
-    }) => (
-        <View className="mb-[26px]">
-            <View className="absolute -top-[10px] left-[17px] z-10 bg-white px-2">
-                <Text className="text-[#344054] text-[14px] font-medium">
-                    {label}
-                </Text>
-            </View>
-
-            <View className="h-[72px] border-2 border-[#A0ACBC] rounded-[18px] flex-row items-center px-5">
-                <TextInput
-                    value={value}
-                    onChangeText={onChangeText}
-                    placeholder={placeholder}
-                    placeholderTextColor="#8290A3"
-                    keyboardType={keyboardType}
-                    autoCapitalize={autoCapitalize}
-                    autoCorrect={false}
-                    maxLength={maxLength}
-                    editable={!processing}
-                    className="flex-1 text-[#172033] text-[16px] font-medium p-0"
-                />
-            </View>
-        </View>
-    );
-
     return (
         <Modal
             visible={visible}
@@ -489,24 +451,28 @@ export default function BankTransferModal({
                 barStyle="light-content"
             />
 
-            <Pressable
-                className="flex-1 bg-black/60 justify-center"
-                onPress={handleClose}
-            >
+            <View className="flex-1 bg-black/60 justify-center">
+                <Pressable
+                    onPress={handleClose}
+                    className="absolute top-0 left-0 right-0 bottom-0"
+                />
+
                 <KeyboardAvoidingView
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
+                    behavior={
+                        Platform.OS === "ios" ? "padding" : undefined
+                    }
                     className="w-full"
                 >
-                    <Pressable
-                        onPress={() => {}}
-                        className="bg-white rounded-[32px] w-full max-h-[92%] overflow-hidden"
-                    >
+                    <View className="bg-white rounded-[32px] w-full max-h-[92%] overflow-hidden">
+
+                        {/* =====================================
+                            TRANSFER RECEIPT
+                        ====================================== */}
+
                         {stage === "receipt" ? (
-                            // =====================================
-                            // TRANSFER RECEIPT
-                            // =====================================
                             <ScrollView
                                 showsVerticalScrollIndicator={false}
+                                keyboardShouldPersistTaps="always"
                                 contentContainerStyle={{
                                     paddingHorizontal: 36,
                                     paddingTop: 32,
@@ -520,6 +486,7 @@ export default function BankTransferModal({
                                             color="#D71945"
                                             strokeWidth={3.5}
                                         />
+
                                         <Text className="text-[#1834D8] text-[27px] font-extrabold ml-1">
                                             {bankName.toUpperCase()}
                                         </Text>
@@ -536,14 +503,15 @@ export default function BankTransferModal({
                                     <Text className="text-[#C65B00] text-[19px] font-extrabold mt-5 text-center">
                                         {isUnderProcessing
                                             ? "Payment Under Processing"
-                                            : receiptStatus === "completed" ||
-                                              receiptStatus === "success"
+                                            : isSuccessful
                                             ? "Payment Successful"
                                             : "Transfer Status"}
                                     </Text>
 
                                     <Text className="text-[#64748B] text-[14px] mt-1 text-center">
-                                        {bankName} {transaction?.transfer_mode || transferMode} Transfer Initiated
+                                        {bankName}{" "}
+                                        {transaction?.transfer_mode || transferMode}{" "}
+                                        Transfer Initiated
                                     </Text>
 
                                     <Text className="text-[#003568] text-[35px] font-extrabold mt-7">
@@ -566,16 +534,17 @@ export default function BankTransferModal({
                                 {[
                                     [
                                         "Status",
-                                        isUnderProcessing
-                                            ? "UNDER PROCESSING"
-                                            : String(receiptStatus).toUpperCase(),
+                                        String(receiptStatus).replaceAll("_", " ").toUpperCase(),
                                         true,
                                     ],
                                     [
                                         "Reference / UTR",
                                         transaction?.reference || "Pending",
                                     ],
-                                    ["Date & Time", receiptDate],
+                                    [
+                                        "Date & Time",
+                                        receiptDate,
+                                    ],
                                     [
                                         "Payment Mode",
                                         transaction?.transfer_mode ||
@@ -583,7 +552,9 @@ export default function BankTransferModal({
                                     ],
                                     [
                                         "Debited Account",
-                                        `${bankName} •••• ${accountLastFour || "----"}`,
+                                        `${bankName} •••• ${
+                                            accountLastFour || "----"
+                                        }`,
                                     ],
                                 ].map(([label, value, highlight]) => (
                                     <View
@@ -597,7 +568,9 @@ export default function BankTransferModal({
                                         <Text
                                             className={`text-[14px] font-semibold text-right flex-1 ml-3 ${
                                                 highlight
-                                                    ? "text-[#C65B00]"
+                                                    ? isSuccessful
+                                                        ? "text-[#009B70]"
+                                                        : "text-[#C65B00]"
                                                     : "text-[#263449]"
                                             }`}
                                         >
@@ -619,12 +592,16 @@ export default function BankTransferModal({
                                             <Text className="text-[#92400E] text-[14px] font-extrabold">
                                                 {isUnderProcessing
                                                     ? "Transfer Under Processing"
+                                                    : isSuccessful
+                                                    ? "Transfer Successful"
                                                     : "Transfer Status"}
                                             </Text>
 
                                             <Text className="text-[#92400E] text-[13px] leading-[20px] mt-2">
                                                 {isUnderProcessing
                                                     ? "Your transfer request has been submitted and is awaiting processing. Keep your reference number for tracking. The final settlement time depends on the bank and payment network."
+                                                    : isSuccessful
+                                                    ? "Your transfer has been successfully processed. Keep your reference number for your records."
                                                     : "Check the transaction status with your bank using the reference number above."}
                                             </Text>
 
@@ -646,12 +623,15 @@ export default function BankTransferModal({
                                 </TouchableOpacity>
                             </ScrollView>
                         ) : (
-                            // =====================================
-                            // FORM / MPIN
-                            // =====================================
+
+                            /* =====================================
+                               BANK TRANSFER FORM
+                            ====================================== */
+
                             <ScrollView
                                 showsVerticalScrollIndicator={false}
-                                keyboardShouldPersistTaps="handled"
+                                keyboardShouldPersistTaps="always"
+                                keyboardDismissMode="none"
                                 contentContainerStyle={{
                                     paddingHorizontal: 30,
                                     paddingTop: 30,
@@ -670,9 +650,7 @@ export default function BankTransferModal({
                                         </View>
 
                                         <Text className="text-[#092D50] text-[21px] font-extrabold ml-4">
-                                            {stage === "mpin"
-                                                ? "Secure Transfer"
-                                                : "Bank Transfer"}
+                                            Bank Transfer
                                         </Text>
                                     </View>
 
@@ -689,192 +667,125 @@ export default function BankTransferModal({
                                     </TouchableOpacity>
                                 </View>
 
-                                {stage === "form" ? (
-                                    <>
-                                        <View className="flex-row items-center mb-7">
-                                            {TRANSFER_MODES.map((mode, index) => {
-                                                const selected =
-                                                    transferMode === mode.id;
+                                {/* Transfer modes */}
+                                <View className="flex-row items-center mb-7">
+                                    {TRANSFER_MODES.map((mode, index) => {
+                                        const selected =
+                                            transferMode === mode.id;
 
-                                                return (
-                                                    <TouchableOpacity
-                                                        key={mode.id}
-                                                        activeOpacity={0.8}
-                                                        disabled={processing}
-                                                        onPress={() =>
-                                                            setTransferMode(mode.id)
-                                                        }
-                                                        className={`flex-1 h-[43px] rounded-[13px] items-center justify-center border-2 ${
-                                                            selected
-                                                                ? "bg-[#003568] border-[#003568]"
-                                                                : "bg-[#F8FAFC] border-[#D4DAE2]"
-                                                        } ${index !== 2 ? "mr-2" : ""}`}
-                                                    >
-                                                        <Text
-                                                            numberOfLines={1}
-                                                            adjustsFontSizeToFit
-                                                            className={`text-[12px] font-bold ${
-                                                                selected
-                                                                    ? "text-white"
-                                                                    : "text-[#344054]"
-                                                            }`}
-                                                        >
-                                                            {mode.title}
-                                                        </Text>
-                                                    </TouchableOpacity>
-                                                );
-                                            })}
-                                        </View>
-
-                                        <FloatingInput
-                                            label="Beneficiary Name"
-                                            value={beneficiaryName}
-                                            onChangeText={setBeneficiaryName}
-                                            placeholder="Enter beneficiary name"
-                                            autoCapitalize="words"
-                                        />
-
-                                        <FloatingInput
-                                            label="Account Number"
-                                            value={accountNumber}
-                                            onChangeText={setAccountNumber}
-                                            placeholder="Enter account number"
-                                            keyboardType="number-pad"
-                                            autoCapitalize="none"
-                                            maxLength={20}
-                                        />
-
-                                        <FloatingInput
-                                            label="IFSC Code"
-                                            value={ifsc}
-                                            onChangeText={(value) =>
-                                                setIfsc(value.toUpperCase())
-                                            }
-                                            placeholder="Enter IFSC code"
-                                            maxLength={11}
-                                        />
-
-                                        <FloatingInput
-                                            label="Amount"
-                                            value={amount}
-                                            onChangeText={handleAmountChange}
-                                            placeholder="Enter amount"
-                                            keyboardType="decimal-pad"
-                                            autoCapitalize="none"
-                                        />
-
-                                        <TouchableOpacity
-                                            activeOpacity={0.85}
-                                            disabled={processing}
-                                            onPress={handleProceed}
-                                            className="h-[70px] bg-[#003568] rounded-[18px] items-center justify-center mt-1"
-                                        >
-                                            {processing ? (
-                                                <ActivityIndicator color="#FFFFFF" />
-                                            ) : (
-                                                <Text className="text-white text-[16px] font-extrabold text-center px-2">
-                                                    Proceed • {money(amount, account?.currency || "INR")}
+                                        return (
+                                            <TouchableOpacity
+                                                key={mode.id}
+                                                activeOpacity={0.8}
+                                                disabled={processing}
+                                                onPress={() =>
+                                                    setTransferMode(mode.id)
+                                                }
+                                                className={`flex-1 h-[43px] rounded-[13px] items-center justify-center border-2 ${
+                                                    selected
+                                                        ? "bg-[#003568] border-[#003568]"
+                                                        : "bg-[#F8FAFC] border-[#D4DAE2]"
+                                                } ${
+                                                    index !== 2 ? "mr-2" : ""
+                                                }`}
+                                            >
+                                                <Text
+                                                    numberOfLines={1}
+                                                    adjustsFontSizeToFit
+                                                    className={`text-[12px] font-bold ${
+                                                        selected
+                                                            ? "text-white"
+                                                            : "text-[#344054]"
+                                                    }`}
+                                                >
+                                                    {mode.title}
                                                 </Text>
-                                            )}
-                                        </TouchableOpacity>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Text className="text-[#344054] text-[14px] leading-[22px] mb-6">
-                                            {creatingMpin
-                                                ? "Create a 4-digit MPIN to secure your bank transfers."
-                                                : "Enter your 4-digit transfer MPIN to authorize this transaction."}
-                                        </Text>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
 
-                                        <Text className="text-[#344054] text-[13px] font-semibold mb-2">
-                                            {creatingMpin
-                                                ? "Create MPIN"
-                                                : "Enter MPIN"}
-                                        </Text>
+                                {/* Beneficiary name */}
+                                <FloatingInput
+                                    processing={processing}
+                                    label="Beneficiary Name"
+                                    value={beneficiaryName}
+                                    onChangeText={setBeneficiaryName}
+                                    placeholder="Enter beneficiary name"
+                                    autoCapitalize="words"
+                                />
 
-                                        <TextInput
-                                            value={mpin}
-                                            onChangeText={(value) =>
-                                                setMpin(
-                                                    value.replace(/\D/g, "").slice(0, 4)
-                                                )
-                                            }
-                                            keyboardType="number-pad"
-                                            secureTextEntry
-                                            maxLength={4}
-                                            placeholder="••••"
-                                            placeholderTextColor="#94A3B8"
-                                            editable={!processing}
-                                            className="h-[65px] border-2 border-[#A0ACBC] rounded-[15px] text-center text-[#172033] text-[25px] tracking-[12px] mb-5"
-                                        />
+                                {/* Account number */}
+                                <FloatingInput
+                                    processing={processing}
+                                    label="Account Number"
+                                    value={accountNumber}
+                                    onChangeText={setAccountNumber}
+                                    placeholder="Enter account number"
+                                    keyboardType="number-pad"
+                                    autoCapitalize="none"
+                                    maxLength={20}
+                                />
 
-                                        {creatingMpin && (
-                                            <>
-                                                <Text className="text-[#344054] text-[13px] font-semibold mb-2">
-                                                    Confirm MPIN
-                                                </Text>
+                                {/* IFSC */}
+                                <FloatingInput
+                                    processing={processing}
+                                    label="IFSC Code"
+                                    value={ifsc}
+                                    onChangeText={(value) =>
+                                        setIfsc(value.toUpperCase())
+                                    }
+                                    placeholder="Enter IFSC code"
+                                    maxLength={11}
+                                />
 
-                                                <TextInput
-                                                    value={mpinConfirmation}
-                                                    onChangeText={(value) =>
-                                                        setMpinConfirmation(
-                                                            value.replace(/\D/g, "").slice(0, 4)
-                                                        )
-                                                    }
-                                                    keyboardType="number-pad"
-                                                    secureTextEntry
-                                                    maxLength={4}
-                                                    placeholder="••••"
-                                                    placeholderTextColor="#94A3B8"
-                                                    editable={!processing}
-                                                    className="h-[65px] border-2 border-[#A0ACBC] rounded-[15px] text-center text-[#172033] text-[25px] tracking-[12px] mb-5"
-                                                />
-                                            </>
-                                        )}
+                                {/* Amount */}
+                                <FloatingInput
+                                    processing={processing}
+                                    label="Amount"
+                                    value={amount}
+                                    onChangeText={handleAmountChange}
+                                    placeholder="Enter amount"
+                                    keyboardType="decimal-pad"
+                                    autoCapitalize="none"
+                                />
 
-                                        {!!errorMessage && (
-                                            <Text className="text-red-600 text-[12px] mb-4">
-                                                {errorMessage}
-                                            </Text>
-                                        )}
-
-                                        <TouchableOpacity
-                                            activeOpacity={0.85}
-                                            disabled={processing}
-                                            onPress={handleMpinSubmit}
-                                            className="h-[65px] bg-[#003568] rounded-[17px] items-center justify-center"
-                                        >
-                                            {processing ? (
-                                                <ActivityIndicator color="#FFFFFF" />
-                                            ) : (
-                                                <Text className="text-white text-[16px] font-extrabold">
-                                                    {creatingMpin
-                                                        ? "Create MPIN & Transfer"
-                                                        : "Confirm & Transfer"}
-                                                </Text>
-                                            )}
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            disabled={processing}
-                                            onPress={() => {
-                                                setStage("form");
-                                                setMpin("");
-                                                setMpinConfirmation("");
-                                            }}
-                                            className="items-center py-4"
-                                        >
-                                            <Text className="text-[#64748B] text-[13px] font-semibold">
-                                                Back to transfer details
-                                            </Text>
-                                        </TouchableOpacity>
-                                    </>
+                                {!!errorMessage && (
+                                    <Text className="text-red-600 text-[12px] mb-4">
+                                        {errorMessage}
+                                    </Text>
                                 )}
+
+                                {/* Proceed */}
+                                <TouchableOpacity
+                                    activeOpacity={0.85}
+                                    disabled={processing}
+                                    onPress={handleProceed}
+                                    className="h-[70px] bg-[#003568] rounded-[18px] items-center justify-center mt-1"
+                                >
+                                    {processing ? (
+                                        <View className="flex-row items-center">
+                                            <ActivityIndicator color="#FFFFFF" />
+
+                                            <Text className="text-white text-[15px] font-bold ml-3">
+                                                Processing Transfer...
+                                            </Text>
+                                        </View>
+                                    ) : (
+                                        <Text className="text-white text-[16px] font-extrabold text-center px-2">
+                                            Proceed •{" "}
+                                            {money(
+                                                amount,
+                                                account?.currency || "INR"
+                                            )}
+                                        </Text>
+                                    )}
+                                </TouchableOpacity>
                             </ScrollView>
                         )}
-                    </Pressable>
+                    </View>
                 </KeyboardAvoidingView>
-            </Pressable>
+            </View>
         </Modal>
     );
 }
