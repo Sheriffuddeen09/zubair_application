@@ -1,0 +1,22 @@
+<CardConsole
+    onBalanceUpdated={(account) => {
+        console.log("Updated account balance:", account.balance);
+    }}
+    onCardUpdated={(card) => {
+        console.log("Updated card:", card.status);
+    }}
+/>
+
+ABCDE1234F
+
+const { showProcessing, hideProcessing } = useProcessing();
+
+
+ 
+
+
+
+
+
+
+
