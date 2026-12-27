@@ -124,7 +124,7 @@ const Field = ({
 }) => (
     <View className="mb-5">
         {!!label && (
-            <Text className="text-[#52647C] text-[12px] font-semibold mb-2">
+            <Text className="text-black text-[12px] font-semibold mb-2">
                 {label}
             </Text>
         )}
@@ -786,7 +786,7 @@ export default function SendMoneyModal({
                     className={`font-bold text-[13px] ${
                         payeeMode === "saved"
                             ? "text-[#063B78]"
-                            : "text-[#71829C]"
+                            : "text-black"
                     }`}
                 >
                     Saved Payees
@@ -807,7 +807,7 @@ export default function SendMoneyModal({
                     className={`font-bold text-[13px] ${
                         payeeMode === "new"
                             ? "text-[#063B78]"
-                            : "text-[#71829C]"
+                            : "text-black"
                     }`}
                 >
                     + New Payee
@@ -846,7 +846,7 @@ export default function SendMoneyModal({
                         No Saved Beneficiaries
                     </Text>
 
-                    <Text className="text-[#71829C] text-[13px] text-center mt-2 leading-5">
+                    <Text className="text-black text-[13px] text-center mt-2 leading-5">
                         Add a new beneficiary to see them here for quick transfers.
                     </Text>
 
@@ -895,11 +895,11 @@ export default function SendMoneyModal({
                                         {item.beneficiary_name}
                                     </Text>
 
-                                    <Text className="text-[#71829C] text-[12px] mt-1">
+                                    <Text className="text-black text-[12px] mt-1">
                                         {maskAccount(item.account_number)}
                                     </Text>
 
-                                    <Text className="text-[#71829C] text-[11px] mt-1">
+                                    <Text className="text-black text-[11px] mt-1">
                                         IFSC: {item.ifsc_code}
                                     </Text>
                                 </View>
@@ -1104,7 +1104,7 @@ export default function SendMoneyModal({
                                     {mode.id}
                                 </Text>
 
-                                <Text className="text-[#71829C] text-[10px] mt-1">
+                                <Text className="text-black text-[10px] mt-1">
                                     {mode.subtitle}
                                 </Text>
                             </TouchableOpacity>
@@ -1118,7 +1118,7 @@ export default function SendMoneyModal({
                         color="#063B78"
                     />
 
-                    <Text className="text-[#71829C] text-[12px] ml-2 flex-1">
+                    <Text className="text-black text-[12px] ml-2 flex-1">
                         Secure bank transfer. Charges, if applicable, are determined by your bank.
                     </Text>
                 </View>
@@ -1132,7 +1132,7 @@ export default function SendMoneyModal({
 
     const renderRemarks = () => (
         <View className="mb-5">
-            <Text className="text-[#52647C] text-[13px] font-semibold mb-2">
+            <Text className="text-black text-[13px] font-semibold mb-2">
                 Remarks / Purpose
             </Text>
 
@@ -1144,19 +1144,19 @@ export default function SendMoneyModal({
                 maxLength={150}
                 multiline
                 textAlignVertical="top"
-                className="min-h-[85px] border-2 border-[#9AABC5] rounded-[18px] px-5 py-4 text-[16px] text-[#172033]"
+                className="min-h-[45px] border-2 border-[#9AABC5] rounded-[18px] px-5 py-4 text-[16px] text-[#172033]"
             />
         </View>
     );
 
     // --------------------------------------------------
-    // REVIEW SCREEN
+    // REVIEW SCREEN Secure
     // --------------------------------------------------
 
     const renderReview = () => (
         <>
             <View className="bg-[#F7F9FC] border-2 border-[#DFE7F1] rounded-[24px] p-5 mb-7">
-                <Text className="text-[#71829C] text-[13px]">
+                <Text className="text-black text-[13px]">
                     Transfer Amount
                 </Text>
 
@@ -1197,7 +1197,7 @@ export default function SendMoneyModal({
                         key={label}
                         className="flex-row items-start justify-between mb-4"
                     >
-                        <Text className="text-[#71829C] text-[12px] flex-1">
+                        <Text className="text-black text-[12px] flex-1">
                             {label}
                         </Text>
 
@@ -1214,7 +1214,7 @@ export default function SendMoneyModal({
                         Create Transfer MPIN
                     </Text>
 
-                    <Text className="text-[#71829C] text-[12px] mb-4">
+                    <Text className="text-black text-[12px] mb-4">
                         Create a secure 4-digit MPIN to authorize your transfers.
                     </Text>
 
@@ -1388,7 +1388,7 @@ export default function SendMoneyModal({
                             key={label}
                             className="flex-row items-start justify-between mb-4"
                         >
-                            <Text className="text-[#71829C] text-[12px] flex-1">
+                            <Text className="text-black text-[12px] flex-1">
                                 {label}
                             </Text>
 
@@ -1414,88 +1414,96 @@ export default function SendMoneyModal({
     // --------------------------------------------------
     // MAIN RENDER
     // --------------------------------------------------
+return (
+    <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={handleClose}
+    >
+        <StatusBar
+            backgroundColor="rgba(0,0,0,0.65)"
+            barStyle="light-content"
+        />
 
-    return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="fade"
-            statusBarTranslucent
-            onRequestClose={handleClose}
-        >
-            <StatusBar
-                backgroundColor="rgba(0,0,0,0.65)"
-                barStyle="light-content"
-            />
-
-            <View className="flex-1 bg-black/60 justify-center px-3 py-5">
-                <KeyboardAvoidingView
-                    behavior={
-                        Platform.OS === "ios"
-                            ? "padding"
-                            : undefined
-                    }
-                    className="w-full"
-                    style={{ maxHeight: "92%" }}
+        <View className="flex-1 bg-black/60 justify-center px-3 py-5">
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                className="w-full"
+                style={{
+                    height: "92%",
+                    maxHeight: "92%",
+                }}
+            >
+                <View
+                    className="bg-white rounded-[30px] overflow-hidden flex-1"
+                    style={{ height: "100%" }}
                 >
-                    <View className="bg-white rounded-[30px] overflow-hidden">
-                        <ScrollView
-                            keyboardShouldPersistTaps="handled"
-                            showsVerticalScrollIndicator={false}
-                            contentContainerStyle={{
-                                paddingHorizontal: 22,
-                                paddingTop: 25,
-                                paddingBottom: 28,
-                            }}
-                        >
-                            {renderHeader()}
+                    <ScrollView
+                        style={{ flex: 1 }}
+                        contentContainerStyle={{
+                            paddingHorizontal: 22,
+                            paddingTop: 25,
+                            paddingBottom: 40,
+                            flexGrow: 1,
+                        }}
+                        keyboardShouldPersistTaps="always"
+                        keyboardDismissMode="on-drag"
+                        showsVerticalScrollIndicator={true}
+                        persistentScrollbar={true}
+                        nestedScrollEnabled={true}
+                        scrollEnabled={true}
+                    >
+                        {renderHeader()}
 
-                            {step === "transfer" && (
-                                <>
-                                    {renderAccountInformation()}
+                        {step === "transfer" && (
+                            <>
+                                {renderAccountInformation()}
 
-                                    {renderPayeeToggle()}
+                                {renderPayeeToggle()}
 
-                                    {payeeMode === "saved"
-                                        ? renderSavedPayees()
-                                        : renderNewPayee()}
+                                {payeeMode === "saved"
+                                    ? renderSavedPayees()
+                                    : renderNewPayee()}
 
-                                    {renderTransferAmount()}
+                                {renderTransferAmount()}
 
-                                    {renderTransferMode()}
+                                {renderTransferMode()}
 
-                                    {renderRemarks()}
+                                {renderRemarks()}
 
-                                    {!!errorMessage && (
-                                        <Text className="text-red-600 text-[12px] mb-4">
-                                            {errorMessage}
-                                        </Text>
-                                    )}
+                                {!!errorMessage && (
+                                    <Text className="text-red-600 text-[12px] mb-4">
+                                        {errorMessage}
+                                    </Text>
+                                )}
 
-                                    <PrimaryButton
-                                        title={`Proceed to Review (${formattedAmount})`}
-                                        onPress={handleReview}
-                                        disabled={
-                                            loadingAccount ||
-                                            !selectedBeneficiary?.id
-                                        }
-                                        icon={
-                                            <ArrowRight
-                                                size={23}
-                                                color="#FFFFFF"
-                                            />
-                                        }
-                                    />
-                                </>
-                            )}
+                                <PrimaryButton
+                                    title={`Proceed to Review (${formattedAmount})`}
+                                    onPress={handleReview}
+                                    disabled={
+                                        loadingAccount ||
+                                        !selectedBeneficiary?.id
+                                    }
+                                    icon={
+                                        <ArrowRight
+                                            size={23}
+                                            color="#FFFFFF"
+                                        />
+                                    }
+                                />
+                            </>
+                        )}
 
-                            {step === "review" && renderReview()}
+                        {step === "review" && renderReview()}
 
-                            {step === "receipt" && renderReceipt()}
-                        </ScrollView>
-                    </View>
-                </KeyboardAvoidingView>
-            </View>
-        </Modal>
-    );
+                        {step === "receipt" && renderReceipt()}
+                    </ScrollView>
+                </View>
+            </KeyboardAvoidingView>
+        </View>
+    </Modal>
+);
+
 }

@@ -33,6 +33,7 @@ import api from "../app/Api/axios";
  
 
 import BankTransferModal from "../components/payment/BankTransferModal";
+import FrequentBeneficiaries from "../components/FrequentBeneficiaries";
 import BillPaymentModal from "../components/payment/BillPaymentModal";
 import MobileRechargeModal from "../components/payment/MobileRechargeModal";
 import PaymentScannerModal from "../components/payment/PaymentScannerModal";
@@ -190,7 +191,7 @@ function PaymentCard({ item, onPress }) {
         <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => onPress(item.id)}
-            className={`bg-white border border-[#E1E7EF] rounded-[20px] px-5 flex-row items-center mb-4 ${
+            className={`bg-white border border-[#E1E7EF] rounded-[20px] px-5 flex-row items-center ${
                 item.tall ? "h-[130px] py-3" : "h-[116px]"
             }`}
             style={{
@@ -748,50 +749,7 @@ export default function PaymentScreen({
 
                 {/* RECENT TRANSACTIONS */}
 
-                {transactions.length > 0 && (
-                    <View className="px-[23px] pt-3">
-                        <Text className="text-[#18344F] text-[16px] font-bold mb-3">
-                            Recent Transactions
-                        </Text>
-
-                        {transactions.slice(0, 3).map((transaction, index) => (
-                            <View
-                                key={transaction.id || index}
-                                className="bg-white rounded-[15px] border border-[#E1E7EF] p-4 mb-3 flex-row items-center"
-                            >
-                                <View className="w-10 h-10 rounded-full bg-[#E8EFF7] items-center justify-center">
-                                    <Wallet
-                                        size={18}
-                                        color="#073B68"
-                                    />
-                                </View>
-
-                                <View className="flex-1 ml-3">
-                                    <Text className="text-[#18344F] text-[12px] font-bold">
-                                        {transaction.description ||
-                                            transaction.type ||
-                                            "Transaction"}
-                                    </Text>
-
-                                    <Text className="text-gray-500 text-[10px] mt-1">
-                                        {transaction.reference ||
-                                            transaction.created_at ||
-                                            ""}
-                                    </Text>
-                                </View>
-
-                                <Text className="text-[#18344F] text-[12px] font-bold">
-                                    {formatAccountBalance(
-                                        transaction.amount,
-                                        transaction.currency ||
-                                            account?.currency ||
-                                            "NGN"
-                                    )}
-                                </Text>
-                            </View>
-                        ))}
-                    </View>
-                )}
+               <FrequentBeneficiaries />
             </ScrollView>
 
             {/* =====================================

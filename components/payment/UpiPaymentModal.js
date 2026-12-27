@@ -9,7 +9,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     StatusBar,
-    Alert,
     Pressable,
     ScrollView,
     ActivityIndicator,
@@ -81,14 +80,7 @@ export default function UpiPaymentModal({
 
     const [processing, setProcessing] = useState(false);
     const [receipt, setReceipt] = useState(null);
-
-    const showMessage = (title, message) => {
-        if (Platform.OS === "web") {
-            window.alert(`${title}\n\n${message}`);
-        } else {
-            Alert.alert(title, message);
-        }
-    };
+ 
 
     useEffect(() => {
         if (visible) {
@@ -170,114 +162,90 @@ export default function UpiPaymentModal({
         });
     };
 
-    const handlePayment = async () => {
-        if (processing) return;
+   const handlePayment = async () => {
+            if (processing) return;
 
-        const cleanRecipient = recipient.trim();
-        const numericAmount = Number(amount);
+            const cleanRecipient = recipient.trim();
+            const numericAmount = Number(amount);
 
-        const validUpi =
-            /^[^\s@]+@[^\s@]+$/.test(cleanRecipient);
+            const validUpi = /^[^\s@]+@[^\s@]+$/.test(cleanRecipient);
 
-        const cleanMobile = cleanRecipient.replace(/[\s-]/g, "");
+            const cleanMobile = cleanRecipient.replace(/[\s-]/g, "");
+            const validMobile = /^\+?\d{10,15}$/.test(cleanMobile);
 
-        const validMobile = /^\+?\d{10,15}$/.test(cleanMobile);
+            if (!validUpi && !validMobile) {
+                console.log(
+                    "Invalid Recipient: Enter a valid UPI ID or mobile number."
+                );
+                return;
+            }
 
-        if (!validUpi && !validMobile) {
-            showMessage(
-                "Invalid Recipient",
-                "Enter a valid UPI ID or mobile number."
-            );
-            return;
-        }
+            if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+                console.log("Invalid Amount: Please enter a valid payment amount.");
+                return;
+            }
 
-        if (
-            !Number.isFinite(numericAmount) ||
-            numericAmount <= 0
-        ) {
-            showMessage(
-                "Invalid Amount",
-                "Please enter a valid payment amount."
-            );
-            return;
-        }
+            setProcessing(true);
 
-        setProcessing(true);
+            try {
+                const response = await api.post(
+                    "/api/upi/payments",
+                    {
+                        recipient: cleanRecipient,
+                        amount: numericAmount,
+                        message: message.trim(),
+                    }
+                );
 
-        try {
-            const response = await api.post(
-                "/api/upi/payments",
-                {
-                    recipient: cleanRecipient,
-                    amount: numericAmount,
-                    message: message.trim(),
+                if (!response.data?.success || !response.data?.payment) {
+                    throw new Error(
+                        response.data?.message || "Unable to submit UPI payment."
+                    );
                 }
-            );
 
-            if (!response.data?.success || !response.data?.payment) {
-                throw new Error(
-                    response.data?.message ||
-                    "Unable to submit UPI payment."
+                const payment = response.data.payment;
+                const account = response.data.debited_account || {};
+
+                const receiptData = {
+                    id: payment.id,
+                    recipient: payment.recipient,
+                    amount: payment.amount,
+                    currency: payment.currency || "INR",
+                    reference: payment.reference,
+                    status: payment.status,
+                    paymentMode: payment.payment_mode || "UPI",
+                    dateTime: payment.completed_at || payment.created_at,
+                    last4: account.last4 || "----",
+                    accountType: account.account_type || "Savings A/C",
+                };
+
+                setReceipt(receiptData);
+                setScreen("receipt");
+
+                onPaymentComplete?.(payment);
+
+                onProceed?.({
+                    recipient: payment.recipient,
+                    amount: Number(payment.amount),
+                    message: payment.message || "",
+                    paymentType: "upi",
+                    transaction: payment,
+                });
+
+                if (String(payment.status).toLowerCase() !== "completed") {
+                    console.log("UPI payment submitted and awaiting confirmation.");
+                }
+
+            } catch (error) {
+                console.error(
+                    "UPI payment error:",
+                    error.response?.data || error.message
                 );
+
+            } finally {
+                setProcessing(false);
             }
-
-            const payment = response.data.payment;
-            const account = response.data.debited_account || {};
-
-            const completed =
-                String(payment.status).toLowerCase() === "completed";
-
-            const receiptData = {
-                id: payment.id,
-                recipient: payment.recipient,
-                amount: payment.amount,
-                currency: payment.currency || "INR",
-                reference: payment.reference,
-                status: payment.status,
-                paymentMode: payment.payment_mode || "UPI",
-                dateTime: payment.completed_at || payment.created_at,
-                last4: account.last4 || "----",
-                accountType: account.account_type || "Savings A/C",
-            };
-
-            setReceipt(receiptData);
-            setScreen("receipt");
-
-            onPaymentComplete?.(payment);
-
-            onProceed?.({
-                recipient: payment.recipient,
-                amount: Number(payment.amount),
-                message: payment.message || "",
-                paymentType: "upi",
-                transaction: payment,
-            });
-
-            if (!completed) {
-                showMessage(
-                    "Payment Submitted",
-                    "Your UPI payment request has been submitted and is awaiting confirmation."
-                );
-            }
-        } catch (error) {
-            console.error(
-                "UPI payment error:",
-                error.response?.data || error.message
-            );
-
-            showMessage(
-                "UPI Payment",
-                error.response?.data?.errors?.recipient?.[0] ||
-                error.response?.data?.errors?.amount?.[0] ||
-                error.response?.data?.message ||
-                error.message ||
-                "Unable to process your payment."
-            );
-        } finally {
-            setProcessing(false);
-        }
-    };
-
+        };
     // response
     
     const ReceiptRow = ({
@@ -406,7 +374,7 @@ export default function UpiPaymentModal({
                                             <View className="flex-row items-center">
                                                 <ActivityIndicator color="#FFFFFF" />
                                                 <Text className="text-white font-extrabold ml-3">
-                                                    Submitting Payment...
+                                                    Processing Payment...
                                                 </Text>
                                             </View>
                                         ) : (
