@@ -1640,7 +1640,24 @@ const renderDigitalCard = () => (
                 
             </Modal>
 
-           
+           {/* ADD MONEY MODAL */}
+            <AddMoneyModal
+                visible={addMoneyVisible}
+                onClose={() => setAddMoneyVisible(false)}
+                balance={balance}
+                accountNumber={account?.account_number?.slice(-4) || "----"}
+                accountType={account?.account_type || "Savings Account"}
+                onAddMoney={handleAddMoney}
+            />
+
+            {/* CHANGE BALANCE MODAL */}
+            <ChangeBalanceModal
+                visible={changeBalanceVisible}
+                onClose={() => setChangeBalanceVisible(false)}
+                currentBalance={balance}
+                defaultBalance={balance}
+                onSubmit={handleChangeBalance}
+            />
         </>
     );
 }
