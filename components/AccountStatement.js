@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 23,
     paddingTop: 22,
-    paddingBottom: 18,
+    paddingBottom: 8,
   },
 
   heading: {
