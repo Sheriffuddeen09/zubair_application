@@ -1,12 +1,17 @@
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React from "react";
+import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+    ActivityIndicator,
     FlatList,
     Pressable,
     Text,
     View,
 } from "react-native";
+
+// Adjust this path if RecentTransactions is in a different folder.
+import api from "../Api/axios";
 
 const formatDate = (value) => {
     if (!value) return "";
@@ -22,16 +27,87 @@ const formatDate = (value) => {
     });
 };
 
-const RecentTransactions = ({
-    transactions = [],
-    onViewAll,
-    onFilterPress,
-}) => {
+const formatAmount = (amount) => {
+    return Number(amount || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+};
+
+const RecentTransactions = () => {
+    const router = useRouter();
+
+    const [transactions, setTransactions] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // Fetch transaction history directly from Laravel.
+    const fetchTransactions = useCallback(async () => {
+        try {
+            setLoading(true);
+
+            const response = await api.get("/api/transaction-history");
+
+            const data = response.data;
+
+            if (data?.success) {
+                setTransactions(
+                    Array.isArray(data.transactions)
+                        ? data.transactions
+                        : []
+                );
+            } else {
+                setTransactions([]);
+            }
+        } catch (error) {
+            console.log(
+                "Recent transactions error:",
+                error.response?.data || error.message
+            );
+
+            setTransactions([]);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchTransactions();
+    }, [fetchTransactions]);
+
+    // Newest transactions first, maximum of 10.
+    const recentTransactions = useMemo(() => {
+        return [...transactions]
+            .sort((a, b) => {
+                const dateA = new Date(
+                    a.created_at || a.date || 0
+                ).getTime();
+
+                const dateB = new Date(
+                    b.created_at || b.date || 0
+                ).getTime();
+
+                return dateB - dateA;
+            })
+            .slice(0, 10);
+    }, [transactions]);
+
+    const handleViewAll = () => {
+        router.push("/(tabs)/account");
+    };
+
     const renderTransaction = ({ item }) => {
         const isCredit =
             item.type === "credit" ||
             item.type === "received" ||
             item.direction === "incoming";
+
+        const status = String(item.status || "").toLowerCase();
+
+        const isSuccessful = [
+            "completed",
+            "successful",
+            "success",
+        ].includes(status);
 
         return (
             <View className="flex-row items-center justify-between border-b border-slate-100 py-4">
@@ -64,16 +140,15 @@ const RecentTransactions = ({
                         </Text>
 
                         <Text className="mt-1 text-xs text-slate-500">
-                            {item.date || item.created_at
-                                ? formatDate(item.date || item.created_at)
-                                : ""}
+                            {formatDate(
+                                item.created_at || item.date
+                            )}
                         </Text>
 
                         {item.status ? (
                             <Text
                                 className={`mt-1 text-xs ${
-                                    String(item.status).toLowerCase() ===
-                                    "successful"
+                                    isSuccessful
                                         ? "text-green-600"
                                         : "text-slate-500"
                                 }`}
@@ -86,12 +161,14 @@ const RecentTransactions = ({
 
                 <Text
                     className={`ml-3 text-sm font-bold ${
-                        isCredit ? "text-green-600" : "text-slate-800"
+                        isCredit
+                            ? "text-green-600"
+                            : "text-slate-800"
                     }`}
                 >
                     {isCredit ? "+" : "-"}
                     {item.currency || "₹"}
-                    {Number(item.amount || 0).toLocaleString()}
+                    {formatAmount(item.amount)}
                 </Text>
             </View>
         );
@@ -101,29 +178,19 @@ const RecentTransactions = ({
         <View className="bg-[#F5F7FC] px-5 py-6">
             {/* Header */}
             <View className="mb-5 flex-row items-center justify-between">
-                <View className="flex-row items-center">
-                    <Text className="text-base font-bold text-[#173653]">
-                        Recent Transactions
-                    </Text>
-
-                    <Pressable
-                        onPress={onFilterPress}
-                        className="ml-3 rounded-full bg-[#E7EEF6] px-3 py-1.5"
-                    >
-                        <Text className="text-[11px] font-semibold text-[#31516F]">
-                            Last 7 Days
-                        </Text>
-                    </Pressable>
-                </View>
+                <Text className="text-base font-bold text-[#173653]">
+                    Recent Transactions
+                </Text>
 
                 <Pressable
-                    onPress={onViewAll}
+                    onPress={handleViewAll}
                     className="flex-row items-center"
                     hitSlop={10}
                 >
                     <Text className="mr-1 text-sm font-bold text-[#173653]">
                         View All
                     </Text>
+
                     <MaterialCommunityIcons
                         name="arrow-right"
                         size={19}
@@ -132,8 +199,20 @@ const RecentTransactions = ({
                 </Pressable>
             </View>
 
-            {/* Empty state */}
-            {transactions.length === 0 ? (
+            {/* Loading */}
+            {loading ? (
+                <View className="min-h-[205px] items-center justify-center rounded-[24px] border border-slate-200 bg-white">
+                    <ActivityIndicator
+                        size="large"
+                        color="#17416B"
+                    />
+
+                    <Text className="mt-3 text-sm text-slate-500">
+                        Loading transactions...
+                    </Text>
+                </View>
+            ) : recentTransactions.length === 0 ? (
+                /* Empty State */
                 <View className="min-h-[205px] items-center justify-center rounded-[24px] border border-slate-200 bg-white px-5 py-7">
                     <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-[#EAF0F8]">
                         <MaterialCommunityIcons
@@ -148,16 +227,20 @@ const RecentTransactions = ({
                     </Text>
 
                     <Text className="mt-2 text-center text-sm leading-5 text-slate-500">
-                        Transfers and payments made in the last 7 days will
-                        appear here.
+                        Your recent transfers and payments will appear here.
                     </Text>
                 </View>
             ) : (
+                /* Recent Transactions */
                 <View className="rounded-[22px] border border-slate-200 bg-white px-4">
                     <FlatList
-                        data={transactions.slice(0, 5)}
+                        data={recentTransactions}
                         keyExtractor={(item, index) =>
-                            String(item.id ?? index)
+                            String(
+                                item.source_type && item.source_id
+                                    ? `${item.source_type}-${item.source_id}`
+                                    : item.id ?? index
+                            )
                         }
                         renderItem={renderTransaction}
                         scrollEnabled={false}

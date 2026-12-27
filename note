@@ -2,94 +2,118 @@ ABCDE1234F
 const { showProcessing, hideProcessing } = useProcessing();
 
 
-work out transaction history apply laravel 1. all should be for all transaction history 2. debit should be for send money, bill, upi, bank transfer and mobile recharge 3. credit for add money only 4. search should be letter of transaction like money transfer if i search m it should show all transactionthat have m 5. delet button use the x icon to remove history <?php
+work out transaction history apply laravel 1. all should be for all transaction history 2. debit should be for send money, bill, upi, bank transfer and mobile recharge 3. credit for add money only 4. search should be letter of transaction like money transfer if i search m it should show all transactionthat have m 5. delet button use the x icon to remove history 
 
-namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\Account;
-use App\Models\Beneficiary;
-use App\Models\TransferTransaction;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
-
-class BankTransferController extends Controller
+class DirectBankTransferController extends Controller
 {
-    public function beneficiaries(Request $request)
-    {
-        $items = $request->user()
-            ->beneficiaries()
-            ->latest()
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'beneficiaries' => $items,
-        ]);
-    }
-
-    public function saveBeneficiary(Request $request)
+    /**
+     * Submit a bank transfer without MPIN.
+     */
+    public function transfer(Request $request)
     {
         $validated = $request->validate([
-            'beneficiary_name' => ['required', 'string', 'max:120'],
-            'account_number' => ['required', 'regex:/^\d{9,20}$/'],
-            'ifsc_code' => ['required', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
-        ]);
-
-        $beneficiary = Beneficiary::firstOrCreate(
-            [
-                'user_id' => $request->user()->id,
-                'account_number' => $validated['account_number'],
-                'ifsc_code' => $validated['ifsc_code'],
-            ],
-            [
-                'beneficiary_name' => $validated['beneficiary_name'],
-            ]
-        );
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Beneficiary saved successfully.',
-            'beneficiary' => $beneficiary,
-        ], 201);
-    }
-
-    public function mpinStatus(Request $request)
-    {
-        return response()->json([
-            'success' => true,
-            'has_mpin' => !empty($request->user()->transfer_mpin),
-        ]);
-    }
-
-    public function createMpin(Request $request)
-    {
-        $validated = $request->validate([
-            'mpin' => ['required', 'digits:4'],
-            'mpin_confirmation' => ['required', 'same:mpin'],
+            'account_id' => ['required', 'integer'],
+            'beneficiary_id' => ['required', 'integer'],
+            'amount' => ['required', 'numeric', 'min:1', 'max:10000000'],
+            'transfer_mode' => ['required', 'in:IMPS,NEFT,RTGS'],
+            'description' => ['nullable', 'string', 'max:150'],
         ]);
 
         $user = $request->user();
 
-        if (!empty($user->transfer_mpin)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You have already created your transfer MPIN.',
-            ], 422);
-        }
+        $result = DB::transaction(function () use (
+            $user,
+            $validated
+        ) {
+            // Find and lock the authenticated user's debit account.
+            $account = Account::where('id', $validated['account_id'])
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
 
-        $user->transfer_mpin = Hash::make($validated['mpin']);
-        $user->save();
+            if (!$account) {
+                throw ValidationException::withMessages([
+                    'account_id' => ['Your debit account could not be found.'],
+                ]);
+            }
+
+            if ($account->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'account' => ['Your bank account is not active.'],
+                ]);
+            }
+
+            // Only allow beneficiaries belonging to this user.
+            $beneficiary = Beneficiary::where('id', $validated['beneficiary_id'])
+                ->where('user_id', $user->id)
+                ->first();
+
+            if (!$beneficiary) {
+                throw ValidationException::withMessages([
+                    'beneficiary_id' => ['The selected beneficiary was not found.'],
+                ]);
+            }
+
+            $amount = round((float) $validated['amount'], 2);
+
+            $fee = 0;
+            $total = $amount + $fee;
+
+            if ((float) $account->balance < $total) {
+                throw ValidationException::withMessages([
+                    'amount' => ['Insufficient account balance.'],
+                ]);
+            }
+
+            // Generate transaction reference.
+            $reference = $validated['transfer_mode']
+                . '/'
+                . strtoupper(Str::random(12));
+
+            // Debit account.
+            $account->balance = round(
+                (float) $account->balance - $total,
+                2
+            );
+
+            $account->save();
+
+            // Create transfer transaction.
+            $transaction = TransferTransaction::create([
+                'user_id' => $user->id,
+                'account_id' => $account->id,
+                'beneficiary_id' => $beneficiary->id,
+                'reference' => $reference,
+                'amount' => $amount,
+                'fee' => $fee,
+                'currency' => $account->currency ?: 'INR',
+                'transfer_mode' => $validated['transfer_mode'],
+                'status' => 'under_processing',
+                'beneficiary_name' => $beneficiary->beneficiary_name,
+                'beneficiary_account_number' => $beneficiary->account_number,
+                'beneficiary_ifsc' => $beneficiary->ifsc_code,
+                'description' => $validated['description'] ?? null,
+            ]);
+
+            return [
+                'transaction' => $transaction->fresh(),
+                'account' => $account->fresh(),
+            ];
+        });
 
         return response()->json([
             'success' => true,
-            'message' => 'Your transfer MPIN has been created.',
-        ]);
+            'message' => 'Your transfer has been submitted for processing.',
+            'transaction' => $result['transaction'],
+            'account' => $result['account'],
+        ], 201);
     }
+}
 
+
+ class SendMoneyController extends Controller
+{
     public function transfer(Request $request)
     {
         $validated = $request->validate([
@@ -177,23 +201,160 @@ class BankTransferController extends Controller
             ];
         });
 
+       public function demoCredit(Request $request)
+{
+    // =========================================
+    // CHECK DEMO MODE
+    // =========================================
+
+    if (
+        !app()->environment('local') ||
+        !config('app.demo_balance_enabled', false)
+    ) {
         return response()->json([
-            'success' => true,
-            'message' => 'Your transfer has been submitted for processing.',
-            'transaction' => $result['transaction'],
-            'account' => $result['account'],
-        ], 201);
+            'success' => false,
+            'message' => 'Demo balance adjustment is disabled.',
+        ], 403);
     }
-} <?php
 
-namespace App\Http\Controllers\Api;
+    // =========================================
+    // VALIDATE AMOUNT
+    // =========================================
 
-use App\Http\Controllers\Controller;
-use App\Models\BillPayment;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+    $validated = $request->validate([
+        'amount' => [
+            'required',
+            'integer',
+            'in:5000,25000,100000,500000,10000000',
+        ],
+    ]);
+
+    $user = $request->user();
+
+    if (!$user) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthenticated.',
+        ], 401);
+    }
+
+    $account = $user->account;
+
+    if (!$account) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Account not found.',
+        ], 404);
+    }
+
+    // =========================================
+    // GENERATE TRANSACTION REFERENCE
+    // =========================================
+
+    $reference = 'ADD/' . strtoupper(
+        \Illuminate\Support\Str::random(12)
+    );
+
+    // =========================================
+    // UPDATE BALANCE + SAVE CREDIT HISTORY
+    // =========================================
+
+    $result = DB::transaction(function () use (
+        $account,
+        $user,
+        $validated,
+        $reference
+    ) {
+        $lockedAccount = Account::whereKey($account->id)
+            ->where('user_id', $user->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $amount = (float) $validated['amount'];
+
+        // Add money to account.
+        $lockedAccount->balance = round(
+            (float) $lockedAccount->balance + $amount,
+            2
+        );
+
+        $lockedAccount->save();
+
+        // Save transaction history.
+        $history = \App\Models\AccountHistory::create([
+            'user_id' => $user->id,
+            'account_id' => $lockedAccount->id,
+            'type' => 'credit',
+            'category' => 'add_money',
+            'title' => 'Add Money',
+            'description' => 'Money added to your bank account',
+            'amount' => $amount,
+            'currency' => $lockedAccount->currency ?: 'INR',
+            'reference' => $reference,
+            'status' => 'completed',
+        ]);
+
+        return [
+            'account' => $lockedAccount->fresh(),
+            'history' => $history,
+        ];
+    });
+
+    // =========================================
+    // GET DEBIT CARD
+    // =========================================
+
+    $card = $user->cards()
+        ->where('card_type', 'debit')
+        ->first();
+
+    // =========================================
+    // RESPONSE
+    // =========================================
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Money added successfully.',
+
+        'transaction' => [
+            'id' => $result['history']->id,
+            'type' => 'credit',
+            'category' => 'add_money',
+            'title' => 'Add Money',
+            'amount' => $result['history']->amount,
+            'currency' => $result['history']->currency,
+            'reference' => $result['history']->reference,
+            'status' => $result['history']->status,
+            'created_at' => $result['history']->created_at,
+        ],
+
+        'account' => [
+            'id' => $result['account']->id,
+            'account_number' => $result['account']->account_number,
+            'account_type' => $result['account']->account_type,
+            'balance' => $result['account']->balance,
+            'currency' => $result['account']->currency,
+            'status' => $result['account']->status,
+        ],
+
+        'card' => $card ? [
+            'id' => $card->id,
+            'cardholder_name' => $card->cardholder_name,
+            'first4' => $card->first4,
+            'last4' => $card->last4,
+            'expiry_date' => sprintf(
+                '%02d/%02d',
+                (int) $card->expiry_month,
+                ((int) $card->expiry_year) % 100
+            ),
+            'card_type' => $card->card_type,
+            'brand' => $card->brand,
+            'status' => $card->status,
+            'is_virtual' => (bool) $card->is_virtual,
+        ] : null,
+    ], 201);
+}
+
 
 class BillPaymentController extends Controller
 {
@@ -334,17 +495,7 @@ class BillPaymentController extends Controller
         ], 201);
     }
 }
- <?php
-
-namespace App\Http\Controllers\Api;
-
-use App\Http\Controllers\Controller;
-use App\Models\MobileRecharge;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
-
+ 
 class MobileRechargeController extends Controller
 {
     /**
@@ -560,7 +711,7 @@ class MobileRechargeController extends Controller
             // =====================================
 
             if (strtoupper($account->currency) !== 'INR') {
- throw ValidationException::withMessages([
+            throw ValidationException::withMessages([
                     'currency' => [
                         'Select your Indian Rupee account for this recharge.',
                     ],
@@ -720,57 +871,7 @@ class MobileRechargeController extends Controller
 
         ], 201);
     }
-
-
-    /**
-     * Return authenticated user's recharge history.
-     */
-    public function index(Request $request)
-    {
-        $recharges = MobileRecharge::where(
-            'user_id',
-            $request->user()->id
-        )
-            ->latest()
-            ->paginate(15);
-
-        return response()->json([
-
-            'success' => true,
-
-            'recharges' => $recharges,
-
-        ]);
-    }
-
-
-    /**
-     * Show one recharge receipt.
-     */
-    public function show(Request $request, $id)
-    {
-        $recharge = MobileRecharge::where(
-            'user_id',
-            $request->user()->id
-        )->findOrFail($id);
-
-        return response()->json([
-
-            'success' => true,
-
-            'recharge' => $recharge,
-
-        ]);
-    }
-}
- <?php
-
-namespace App\Http\Controllers\Api;
-
-use App\Http\Controllers\Controller;
-use App\Models\UpiPayment;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+ 
 
 class UpiPaymentController extends Controller
 {
