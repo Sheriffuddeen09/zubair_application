@@ -1,24 +1,24 @@
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
-  View,
+  ActivityIndicator,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
-  ScrollView,
   TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  ActivityIndicator,
+  View,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-  Search,
   ArrowDown,
   ArrowUp,
   BookText,
+  Search,
   X,
 } from "lucide-react-native";
 
@@ -480,8 +480,8 @@ const styles = StyleSheet.create({
   filterContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-    marginHorizontal: 23,
+    gap: 6,
+    marginHorizontal: 18,
     marginTop: 25,
   },
 

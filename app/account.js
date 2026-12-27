@@ -53,6 +53,7 @@ import api from "../app/Api/axios";
 import { useProcessing } from "../context/ProcessingContext";
 
 import CardConsole from "../components/CardConsole";
+import AccountStatement from "../components/AccountStatement";
 
 const BLUE = "#073B68";
 
@@ -89,123 +90,6 @@ const formatCardNumber = number => {
         .replace(/(.{4})/g, "$1 ")
         .trim();
 };
-
-// ======================================================
-// ACCOUNT STATEMENT
-// ======================================================
-
-function AccountStatement({ transactions = [] }) {
-    const isCreditTransaction = transaction => {
-        const type = String(
-            transaction.type ||
-            transaction.direction ||
-            transaction.transaction_type ||
-            ""
-        ).toLowerCase();
-
-        return [
-            "credit",
-            "deposit",
-            "credited",
-            "received",
-        ].includes(type);
-    };
-
-    return (
-        <View style={styles.statementContainer}>
-            <View style={styles.statementHeader}>
-                <View>
-                    <Text style={styles.statementTitle}>
-                        Account Statement
-                    </Text>
-
-                    <Text style={styles.statementSubtitle}>
-                        Your recent account transactions
-                    </Text>
-                </View>
-
-                <View style={styles.statementIcon}>
-                    <Receipt size={21} color={BLUE} />
-                </View>
-            </View>
-
-            {transactions.length === 0 ? (
-                <View style={styles.emptyTransactions}>
-                    <FileText size={32} color="#94A3B8" />
-
-                    <Text style={styles.emptyText}>
-                        No transactions available yet.
-                    </Text>
-                </View>
-            ) : (
-                transactions.slice(0, 5).map((transaction, index) => {
-                    const isCredit = isCreditTransaction(transaction);
-
-                    return (
-                        <View
-                            key={transaction.id || index}
-                            style={styles.transactionRow}
-                        >
-                            <View
-                                style={[
-                                    styles.transactionIcon,
-                                    {
-                                        backgroundColor: isCredit
-                                            ? "#E8F8EF"
-                                            : "#FDEBED",
-                                    },
-                                ]}
-                            >
-                                <FileText
-                                    size={19}
-                                    color={isCredit ? "#159447" : "#C52250"}
-                                />
-                            </View>
-
-                            <View style={styles.transactionInfo}>
-                                <Text
-                                    numberOfLines={1}
-                                    style={styles.transactionTitle}
-                                >
-                                    {transaction.description ||
-                                        transaction.title ||
-                                        transaction.narration ||
-                                        "Account transaction"}
-                                </Text>
-
-                                <Text style={styles.transactionDate}>
-                                    {formatDate(
-                                        transaction.created_at ||
-                                        transaction.date ||
-                                        transaction.transaction_date
-                                    )}
-                                </Text>
-                            </View>
-
-                            <Text
-                                style={[
-                                    styles.transactionAmount,
-                                    {
-                                        color: isCredit
-                                            ? "#159447"
-                                            : "#C52250",
-                                    },
-                                ]}
-                            >
-                                {isCredit ? "+" : "-"}₹
-                                {formatCurrency(transaction.amount)}
-                            </Text>
-                        </View>
-                    );
-                })
-            )}
-        </View>
-    );
-}
-
-// ======================================================
-// ACCOUNT DETAIL ROW
-// ======================================================
 
 function AccountDetailRow({
     label,
@@ -1437,9 +1321,9 @@ export default function AccountScreen() {
                     </View>
                 )}
 
-                {/* ACCOUNT Change STATEMENT BELOW DIGITAL CARD */}
+                {/* ACCOUNT Account Change STATEMENT BELOW DIGITAL CARD */}
 
-                <AccountStatement transactions={transactions} />
+                <AccountStatement  />
 
                 <View style={{ height: 35 }} />
             </ScrollView>
@@ -1836,7 +1720,7 @@ const styles = StyleSheet.create({
     header: {
         backgroundColor: "#FFFFFF",
         paddingHorizontal: 27,
-        paddingTop: 12,
+        paddingTop: 16,
         paddingBottom: 20,
         flexDirection: "row",
         alignItems: "center",
@@ -1850,13 +1734,13 @@ const styles = StyleSheet.create({
 
     accountBadge: {
         backgroundColor: "#E8EEF5",
-        paddingHorizontal: 14,
+        paddingHorizontal: 13,
         paddingVertical: 9,
         borderRadius: 25,
     },
 
     badgeText: {
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "800",
         color: "#315777",
     },
@@ -1874,7 +1758,7 @@ const styles = StyleSheet.create({
     },
 
     subtitle: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#8290A2",
         marginTop: 3,
         letterSpacing: 0.2,
@@ -1908,14 +1792,14 @@ const styles = StyleSheet.create({
     },
 
     smallHeading: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#8290A2",
         fontWeight: "600",
         marginBottom: 6,
     },
 
     holderName: {
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: "800",
         color: "#183651",
     },
@@ -1952,7 +1836,7 @@ const styles = StyleSheet.create({
     },
 
     label: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#8290A2",
         fontWeight: "500",
         flexShrink: 0,
@@ -1963,11 +1847,11 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "flex-end",
         flex: 1,
-        marginLeft: 12,
+        marginLeft: 16,
     },
 
     value: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#3F4858",
         fontWeight: "700",
         textAlign: "right",
@@ -1986,7 +1870,7 @@ const styles = StyleSheet.create({
     },
 
     balanceLabel: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#8290A2",
         fontWeight: "700",
     },
@@ -1995,7 +1879,7 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: "900",
         color: "#173B65",
-        marginTop: 10,
+        marginTop: 13,
     },
 
     // ACCOUNT ACTIONS
@@ -2003,7 +1887,7 @@ const styles = StyleSheet.create({
     actionRow: {
         flexDirection: "row",
         justifyContent: "space-between",
-        gap: 14,
+        gap: 13,
         marginTop: 30,
     },
 
@@ -2015,12 +1899,12 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: 13,
     },
 
     statementText: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "800",
         lineHeight: 19,
     },
@@ -2035,12 +1919,12 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: 13,
     },
 
     manageText: {
         color: "#17466B",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "800",
         lineHeight: 19,
     },
@@ -2055,12 +1939,12 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 12,
+        gap: 16,
     },
 
     chequeText: {
         color: "#2196C4",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "800",
     },
 
@@ -2077,7 +1961,7 @@ const styles = StyleSheet.create({
 
     digitalCardTitle: {
         color: "#102D4A",
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: "900",
         flexShrink: 1,
     },
@@ -2085,7 +1969,7 @@ const styles = StyleSheet.create({
     cardConsoleButton: {
         backgroundColor: "#073B68",
         paddingHorizontal: 13,
-        paddingVertical: 11,
+        paddingVertical: 15,
         borderRadius: 13,
         flexDirection: "row",
         alignItems: "center",
@@ -2095,7 +1979,7 @@ const styles = StyleSheet.create({
 
     cardConsoleText: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "800",
         marginLeft: 7,
     },
@@ -2111,10 +1995,10 @@ const styles = StyleSheet.create({
         minHeight: 522,
         borderRadius: 32,
         overflow: "hidden",
-        elevation: 12,
+        elevation: 16,
         shadowColor: "#000000",
         shadowOpacity: 0.23,
-        shadowRadius: 12,
+        shadowRadius: 16,
         shadowOffset: { width: 0, height: 7 },
     },
 
@@ -2188,7 +2072,7 @@ const styles = StyleSheet.create({
 
     cardStatus: {
         borderRadius: 20,
-        paddingHorizontal: 11,
+        paddingHorizontal: 15,
         paddingVertical: 9,
         flexDirection: "row",
         alignItems: "center",
@@ -2212,7 +2096,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        marginTop: 12,
+        marginTop: 16,
     },
 
     cardChip: {
@@ -2252,10 +2136,10 @@ const styles = StyleSheet.create({
     cardNumber: {
         flex: 1,
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "900",
         letterSpacing: 2,
-        marginRight: 10,
+        marginRight: 13,
     },
 
     cardDetails: {
@@ -2278,7 +2162,7 @@ const styles = StyleSheet.create({
 
     cardHolderName: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "600",
         marginTop: 9,
     },
@@ -2289,12 +2173,12 @@ const styles = StyleSheet.create({
 
     cardDetailValue: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "600",
     },
     cardDetailValueCvv: {
          color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "600",
     },
     cvvRow: {
@@ -2309,7 +2193,7 @@ const styles = StyleSheet.create({
         top: 180,
         width: 30,
         height: 170,
-        borderRadius: 12,
+        borderRadius: 16,
         backgroundColor: "rgba(255,255,255,0.2)",
         alignItems: "center",
         justifyContent: "center",
@@ -2347,7 +2231,7 @@ const styles = StyleSheet.create({
 
     cardControlsText: {
         color: "#374151",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "900",
         marginLeft: 7,
     },
@@ -2373,7 +2257,7 @@ const styles = StyleSheet.create({
 
     freezeText: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "500",
         marginLeft: 7,
     },
@@ -2394,11 +2278,11 @@ const styles = StyleSheet.create({
     },
 
     noCardText: {
-        fontSize: 10,
+        fontSize: 13,
         color: "#8290A2",
         fontWeight: "700",
         textAlign: "center",
-        marginTop: 12,
+        marginTop: 16,
     },
 
     // STATEMENT
@@ -2427,7 +2311,7 @@ const styles = StyleSheet.create({
     },
 
     statementTitle: {
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: "700",
         color: "#102D4A",
     },
@@ -2441,7 +2325,7 @@ const styles = StyleSheet.create({
     statementIcon: {
         width: 33,
         height: 33,
-        borderRadius: 14,
+        borderRadius: 13,
         backgroundColor: "#EAF2F8",
         alignItems: "center",
         justifyContent: "center",
@@ -2457,7 +2341,7 @@ const styles = StyleSheet.create({
         color: "#94A3B8",
         fontSize: 9,
         fontWeight: "600",
-        marginTop: 12,
+        marginTop: 16,
     },
 
     transactionRow: {
@@ -2471,31 +2355,31 @@ const styles = StyleSheet.create({
     transactionIcon: {
         width: 42,
         height: 42,
-        borderRadius: 14,
+        borderRadius: 13,
         alignItems: "center",
         justifyContent: "center",
     },
 
     transactionInfo: {
         flex: 1,
-        marginLeft: 12,
+        marginLeft: 16,
         marginRight: 8,
     },
 
     transactionTitle: {
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "600",
         color: "#334155",
     },
 
     transactionDate: {
-        fontSize: 11,
+        fontSize: 15,
         color: "#94A3B8",
         marginTop: 5,
     },
 
     transactionAmount: {
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "700",
     },
 
@@ -2536,7 +2420,7 @@ const styles = StyleSheet.create({
         backgroundColor: "rgba(0,0,0,0.75)",
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 14,
+        paddingHorizontal: 13,
         paddingVertical: 20,
     },
 
@@ -2574,7 +2458,7 @@ const styles = StyleSheet.create({
     },
 
     scannerSubtitle: {
-        fontSize: 11,
+        fontSize: 15,
         color: "#AAB8D0",
         marginTop: 5,
         lineHeight: 17,
@@ -2621,7 +2505,7 @@ const styles = StyleSheet.create({
 
     scanTabText: {
         color: "#FFFFFF",
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "600",
     },
 
@@ -2653,7 +2537,7 @@ const styles = StyleSheet.create({
         width: "94%",
         borderWidth: 1,
         borderColor: "rgba(255,255,255,0.7)",
-        borderRadius: 12,
+        borderRadius: 16,
         position: "relative",
     },
 
@@ -2675,7 +2559,7 @@ const styles = StyleSheet.create({
         borderTopWidth: 4,
         borderLeftWidth: 4,
         borderColor: "#22C55E",
-        borderTopLeftRadius: 10,
+        borderTopLeftRadius: 13,
     },
 
     scanCornerTopRight: {
@@ -2687,7 +2571,7 @@ const styles = StyleSheet.create({
         borderTopWidth: 4,
         borderRightWidth: 4,
         borderColor: "#22C55E",
-        borderTopRightRadius: 10,
+        borderTopRightRadius: 13,
     },
 
     scanCornerBottomLeft: {
@@ -2699,7 +2583,7 @@ const styles = StyleSheet.create({
         borderBottomWidth: 4,
         borderLeftWidth: 4,
         borderColor: "#22C55E",
-        borderBottomLeftRadius: 10,
+        borderBottomLeftRadius: 13,
     },
 
     scanCornerBottomRight: {
@@ -2711,19 +2595,19 @@ const styles = StyleSheet.create({
         borderBottomWidth: 4,
         borderRightWidth: 4,
         borderColor: "#22C55E",
-        borderBottomRightRadius: 10,
+        borderBottomRightRadius: 13,
     },
 
     frameInstruction: {
         color: "#FFFFFF",
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "600",
         textAlign: "center",
         marginTop: 22,
         backgroundColor: "rgba(0,0,0,0.55)",
-        paddingHorizontal: 12,
+        paddingHorizontal: 16,
         paddingVertical: 8,
-        borderRadius: 10,
+        borderRadius: 13,
     },
 
     cameraPermissionBox: {
@@ -2744,15 +2628,15 @@ const styles = StyleSheet.create({
 
     permissionButton: {
         backgroundColor: "#078BCB",
-        borderRadius: 12,
+        borderRadius: 16,
         paddingHorizontal: 20,
-        paddingVertical: 12,
+        paddingVertical: 16,
     },
 
     permissionButtonText: {
         color: "#FFFFFF",
         fontWeight: "700",
-        fontSize: 12,
+        fontSize: 16,
     },
 
     // CAPTURE BUTTON
@@ -2770,7 +2654,7 @@ const styles = StyleSheet.create({
 
     captureText: {
         color: "#FFFFFF",
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: "700",
     },
 
@@ -2779,7 +2663,7 @@ const styles = StyleSheet.create({
     capturedPreview: {
         flex: 1,
         backgroundColor: "#111827",
-        padding: 10,
+        padding: 13,
     },
 
     capturedImage: {
@@ -2793,7 +2677,7 @@ const styles = StyleSheet.create({
         right: 15,
         backgroundColor: "#15803D",
         borderRadius: 20,
-        paddingHorizontal: 11,
+        paddingHorizontal: 15,
         paddingVertical: 8,
         flexDirection: "row",
         alignItems: "center",
@@ -2802,50 +2686,50 @@ const styles = StyleSheet.create({
 
     capturedBadgeText: {
         color: "#FFFFFF",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "700",
     },
 
     previewActions: {
         flexDirection: "row",
-        gap: 10,
+        gap: 13,
         marginBottom: 22,
     },
 
     retakeButton: {
         flex: 1,
         minHeight: 55,
-        padding: 12,
+        padding: 16,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
         gap: 8,
-        borderRadius: 12,
+        borderRadius: 16,
         backgroundColor: "#E2E8F0",
     },
 
     retakeText: {
         color: "#073B68",
         fontWeight: "700",
-        fontSize: 11,
+        fontSize: 15,
     },
 
     uploadButton: {
         flex: 1,
         minHeight: 55,
-        padding: 12,
+        padding: 16,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
         gap: 8,
-        borderRadius: 12,
+        borderRadius: 16,
         backgroundColor: "#073B68",
     },
 
     uploadText: {
         color: "#FFFFFF",
         fontWeight: "700",
-        fontSize: 11,
+        fontSize: 15,
     },
 
     // QR RESULT
@@ -2873,20 +2757,20 @@ const styles = StyleSheet.create({
 
     qrResultType: {
         color: "#9CAAC1",
-        fontSize: 10,
+        fontSize: 13,
         marginTop: 13,
     },
 
     qrResultData: {
         color: "#50BCE4",
-        fontSize: 11,
+        fontSize: 15,
         marginTop: 7,
         lineHeight: 18,
     },
 
     scanAgainButton: {
         backgroundColor: "#078BCB",
-        borderRadius: 12,
+        borderRadius: 16,
         padding: 13,
         marginTop: 15,
         flexDirection: "row",
@@ -2897,7 +2781,7 @@ const styles = StyleSheet.create({
 
     scanAgainText: {
         color: "#FFFFFF",
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "700",
     },
 
@@ -2909,14 +2793,14 @@ const styles = StyleSheet.create({
 
     sampleHeading: {
         color: "#9CAAC1",
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "600",
-        marginBottom: 14,
+        marginBottom: 13,
     },
 
     sampleRow: {
         flexDirection: "row",
-        gap: 12,
+        gap: 16,
     },
 
     sampleCard: {
@@ -2932,20 +2816,20 @@ const styles = StyleSheet.create({
 
     sampleBank: {
         color: "#FFFFFF",
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: "800",
-        marginBottom: 10,
+        marginBottom: 13,
     },
 
     sampleDetails: {
         color: "#50BCE4",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "600",
     },
 
     scannerFooter: {
         color: "#71829F",
-        fontSize: 10,
+        fontSize: 13,
         textAlign: "center",
         lineHeight: 17,
         marginTop: 22,
