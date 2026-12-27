@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 // Adjust this path if RecentTransactions is in a different folder.
-import api from "../Api/axios";
+import api from "../../app/Api/axios";
 
 const formatDate = (value) => {
     if (!value) return "";
