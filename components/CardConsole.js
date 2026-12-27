@@ -323,68 +323,89 @@ const saveTransactionLimit = async (key, value) => {
 
 
 
-    const handleAddMoney = async (amount) => {
-            if (crediting || !amount) return;
+    
+const handleAddMoney = async (amountOrPayload) => {
+    const amount =
+        typeof amountOrPayload === "object" && amountOrPayload !== null
+            ? amountOrPayload.amount
+            : amountOrPayload;
 
-            try {
-                setCrediting(true);
+    const paymentSource =
+        typeof amountOrPayload === "object" && amountOrPayload !== null
+            ? amountOrPayload.paymentSource
+            : null;
 
-                const response = await api.post("/api/account/demo-credit", {
-                    amount: Number(amount),
-                });
+    const numericAmount = Number(amount);
 
-                if (!response.data?.success) {
-                    throw new Error(
-                        response.data?.message || "Unable to add money."
-                    );
-                }
+    if (crediting || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+        console.log("INVALID ADD MONEY PAYLOAD:", amountOrPayload);
+        return;
+    }
 
-                // Update account balance from Laravel response. Balance
-                const updatedAccount = response.data.account;
+    try {
+        setCrediting(true);
 
-                if (updatedAccount) {
-                    setAccount((previous) => ({
-                        ...previous,
-                        ...updatedAccount,
-                    }));
-
-                    onBalanceUpdated?.(updatedAccount.balance);
-                } else if (response.data.balance !== undefined) {
-                    setAccount((previous) => ({
-                        ...previous,
-                        balance: response.data.balance,
-                    }));
-
-                    onBalanceUpdated?.(response.data.balance);
-                }
-
-                Toast.show({
-                    type: "success",
-                    text1: "Money Added Successfully",
-                    text2: `₹${Number(amount).toLocaleString("en-IN")} added to your account.`,
-                });
-
-                // Refresh account and card console data.
-                await fetchCardConsole();
-
-            } catch (error) {
-                console.log(
-                    "ADD MONEY ERROR:",
-                    error.response?.data || error.message
-                );
-
-                Toast.show({
-                    type: "error",
-                    text1: "Unable to Add Money",
-                    text2:
-                        error.response?.data?.message ||
-                        error.message ||
-                        "Please try again.",
-                });
-            } finally {
-                setCrediting(false);
-            }
+        const payload = {
+            amount: numericAmount,
+            ...(paymentSource ? { payment_source: paymentSource } : {}),
         };
+
+        console.log("SENDING ADD MONEY:", payload);
+
+        const response = await api.post(
+            "/api/account/demo-credit",
+            payload
+        );
+
+        if (!response.data?.success) {
+            throw new Error(
+                response.data?.message || "Unable to add money."
+            );
+        }
+
+        const updatedAccount = response.data.account;
+
+        if (updatedAccount) {
+            setAccount(previous => ({
+                ...previous,
+                ...updatedAccount,
+            }));
+
+            onBalanceUpdated?.(Number(updatedAccount.balance));
+        } else if (response.data.balance !== undefined) {
+            setAccount(previous => ({
+                ...previous,
+                balance: response.data.balance,
+            }));
+
+            onBalanceUpdated?.(Number(response.data.balance));
+        }
+
+        await fetchCardConsole();
+
+        Toast.show({
+            type: "success",
+            text1: "Money Added Successfully",
+            text2: `₹${numericAmount.toLocaleString("en-IN")} added to your account.`,
+        });
+
+        setAddMoneyVisible(false);
+
+    } catch (error) {
+        console.log(
+            "ADD MONEY ERROR:",
+            error.response?.data || error.message
+        );
+
+        Toast.show({
+            type: "error",
+            text1: "Unable to Add Money",
+            text2: error.response?.data?.message || error.message,
+        });
+    } finally {
+        setCrediting(false);
+    }
+};
 
     const fetchCardConsole = useCallback(async () => {
         try {
